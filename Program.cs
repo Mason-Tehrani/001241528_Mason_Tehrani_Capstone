@@ -1,6 +1,7 @@
 using _001241528_Mason_Tehrani_Capstone.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using _001241528_Mason_Tehrani_Capstone.HelperMethods;
 
 namespace _001241528_Mason_Tehrani_Capstone
 {
@@ -23,6 +24,9 @@ namespace _001241528_Mason_Tehrani_Capstone
 
             //needed for YGOPRO API calls
             builder.Services.AddHttpClient();
+
+            //allow me to use the folderi made more misc methods
+            builder.Services.AddScoped<EntryLogger>();
 
             var app = builder.Build();
 

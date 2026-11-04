@@ -4,11 +4,8 @@
     ViewData["Title"] = "Index";
 }
 
-<h1>Index</h1>
+<h1>Error logs</h1>
 
-<p>
-    <a asp-action="Create">Create New</a>
-</p>
 <table class="table">
     <thead>
         <tr>
@@ -17,6 +14,9 @@
             </th>
             <th>
                 @Html.DisplayNameFor(model => model.UserID)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.description)
             </th>
             <th></th>
         </tr>
@@ -31,9 +31,10 @@
                 @Html.DisplayFor(model => item.UserID)
             </td>
             <td>
-                <a asp-action="Edit" asp-route-id="@item.EntryLogID">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.EntryLogID">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.EntryLogID">Delete</a>
+                @Html.DisplayFor(model => item.description)
+            </td>
+            <td>
+                <a asp-action="Details" asp-route-id="@item.EntryLogID">Details</a> 
             </td>
         </tr>
 }

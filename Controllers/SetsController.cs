@@ -1,150 +1,103 @@
 
+using _001241528_Mason_Tehrani_Capstone.Controllers;
+using _001241528_Mason_Tehrani_Capstone.Data;
+using _001241528_Mason_Tehrani_Capstone.HelperMethods;
+using _001241528_Mason_Tehrani_Capstone.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using _001241528_Mason_Tehrani_Capstone.Models;
-using _001241528_Mason_Tehrani_Capstone.Data;
+using System.Security.Claims;
 
 public class SetsController : Controller
 {
     private readonly ApplicationDbContext _context;
+    private readonly HttpClient _httpClient;
+    private readonly EntryLogger _entryLogger;
 
-    public SetsController(ApplicationDbContext context)
+    // Constructor name must match SetsController
+    public SetsController(
+        ApplicationDbContext context,
+        IHttpClientFactory httpClientFactory,
+        EntryLogger entryLogger)
     {
         _context = context;
+        _httpClient = httpClientFactory.CreateClient();
+        _entryLogger = entryLogger;
     }
 
-    // GET: SETS
-    public async Task<IActionResult> Index()    
+    // Everyone can view sets
+    [AllowAnonymous]
+    [HttpGet]
+    public async Task<IActionResult> Index()
     {
         return View(await _context.Set.ToListAsync());
     }
 
-    // GET: SETS/Details/5
-    public async Task<IActionResult> Details(System.Guid? cardentryid)
-    {
-        if (cardentryid == null)
-        {
-            return NotFound();
-        }
-
-        var set = await _context.Set
-            .FirstOrDefaultAsync(m => m.CardEntryId == cardentryid);
-        if (set == null)
-        {
-            return NotFound();
-        }
-
-        return View(set);
-    }
-
-    // GET: SETS/Create
-    public IActionResult Create()
-    {
-        return View();
-    }
-
-    // POST: SETS/Create
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
-    [HttpPost]
+    // Only admins can import sets
+    [HttpPost("Sets/Import")]
+    [Authorize(Roles = "Admin")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Bind("CardEntryId,SetName,SetCode")] Set set)
+    public async Task<IActionResult> Import()
     {
-        if (ModelState.IsValid)
+        // Get logged-in user's ID
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (!Guid.TryParse(userId, out Guid userGuid))
+            return Forbid();
+
+        // Call API
+        var api = new YgoProAPIController(_httpClient);
+        var result = await api.SetList();
+
+        // Validate API response
+        if (result.Result is not OkObjectResult okResult ||
+            okResult.Value is not List<SetListDto> setList)
         {
-            _context.Add(set);
+            return BadRequest("Failed to retrieve sets from API.");
+        }
+
+        // Get existing set codes
+        var existingCodes = (await _context.Set
+            .Select(s => s.SetCode)
+            .ToListAsync())
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        // Find sets that do not already exist
+        var newSets = setList
+            .Where(s =>
+                !string.IsNullOrWhiteSpace(s.SetName) &&
+                !string.IsNullOrWhiteSpace(s.SetCode))
+            .DistinctBy(
+                s => s.SetCode,
+                StringComparer.OrdinalIgnoreCase)
+            .Where(s => !existingCodes.Contains(s.SetCode))
+            .Select(s => new Set
+            {
+                CardEntryId = Guid.NewGuid(),
+                SetName = s.SetName,
+                SetCode = s.SetCode
+            })
+            .ToList();
+
+        // Insert new sets
+        if (newSets.Count > 0)
+        {
+            _context.Set.AddRange(newSets);
             await _context.SaveChangesAsync();
-            return RedirectToAction(nameof(Index));
         }
-        return View(set);
-    }
 
-    // GET: SETS/Edit/5
-    public async Task<IActionResult> Edit(System.Guid? cardentryid)
-    {
-        if (cardentryid == null)
+        // Create log entry
+        await _entryLogger.AddEntryAsync(
+            userGuid,
+            $"Imported {newSets.Count} new sets from the API."
+        );
+
+        return Ok(new
         {
-            return NotFound();
-        }
-
-        var set = await _context.Set.FindAsync(cardentryid);
-        if (set == null)
-        {
-            return NotFound();
-        }
-        return View(set);
-    }
-
-    // POST: SETS/Edit/5
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(System.Guid? cardentryid, [Bind("CardEntryId,SetName,SetCode")] Set set)
-    {
-        if (cardentryid != set.CardEntryId)
-        {
-            return NotFound();
-        }
-
-        if (ModelState.IsValid)
-        {
-            try
-            {
-                _context.Update(set);
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!SetExists(set.CardEntryId))
-                {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
-            }
-            return RedirectToAction(nameof(Index));
-        }
-        return View(set);
-    }
-
-    // GET: SETS/Delete/5
-    public async Task<IActionResult> Delete(System.Guid? cardentryid)
-    {
-        if (cardentryid == null)
-        {
-            return NotFound();
-        }
-
-        var set = await _context.Set
-            .FirstOrDefaultAsync(m => m.CardEntryId == cardentryid);
-        if (set == null)
-        {
-            return NotFound();
-        }
-
-        return View(set);
-    }
-
-    // POST: SETS/Delete/5
-    [HttpPost, ActionName("Delete")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteConfirmed(System.Guid? cardentryid)
-    {
-        var set = await _context.Set.FindAsync(cardentryid);
-        if (set != null)
-        {
-            _context.Set.Remove(set);
-        }
-
-        await _context.SaveChangesAsync();
-        return RedirectToAction(nameof(Index));
-    }
-
-    private bool SetExists(System.Guid? cardentryid)
-    {
-        return _context.Set.Any(e => e.CardEntryId == cardentryid);
+            TotalFromApi = setList.Count,
+            Added = newSets.Count,
+            Skipped = setList.Count - newSets.Count,
+            Message = "Set import completed successfully."
+        });
     }
 }

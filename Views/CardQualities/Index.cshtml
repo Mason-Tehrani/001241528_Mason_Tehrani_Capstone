@@ -1,35 +1,63 @@
+
 @model IEnumerable<_001241528_Mason_Tehrani_Capstone.Models.CardQuality>
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Card Qualities";
+
+    bool isAdmin = User.Identity?.IsAuthenticated == true &&
+                   User.IsInRole("Admin");
 }
 
-<h1>Index</h1>
+<h1>Card Qualities</h1>
 
-<p>
-    <a asp-action="Create">Create New</a>
-</p>
+@if (isAdmin)
+{
+    <p>
+        <a asp-action="Create" class="btn btn-primary">
+            Create New
+        </a>
+    </p>
+}
+
 <table class="table">
     <thead>
         <tr>
             <th>
                 @Html.DisplayNameFor(model => model.QualityName)
             </th>
-            <th></th>
+
+            @if (isAdmin)
+            {
+                <th>Admin Actions</th>
+            }
         </tr>
     </thead>
+
     <tbody>
-@foreach (var item in Model) {
-        <tr>
-            <td>
-                @Html.DisplayFor(model => item.QualityName)
-            </td>
-            <td>
-                <a asp-action="Edit" asp-route-id="@item.QualityID">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.QualityID">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.QualityID">Delete</a>
-            </td>
-        </tr>
-}
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>
+                    @Html.DisplayFor(modelItem => item.QualityName)
+                </td>
+
+                @if (isAdmin)
+                {
+                    <td>
+                        <a asp-action="Edit"
+                           asp-route-id="@item.QualityID">
+                            Edit
+                        </a>
+
+                        <span> | </span>
+
+                        <a asp-action="Delete"
+                           asp-route-id="@item.QualityID">
+                            Delete
+                        </a>
+                    </td>
+                }
+            </tr>
+        }
     </tbody>
 </table>

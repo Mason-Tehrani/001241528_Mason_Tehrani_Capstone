@@ -4,8 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace _001241528_Mason_Tehrani_Capstone.Models
 {
-    [Index(nameof(SetName), IsUnique = true)]
-    [Index(nameof(SetCode), IsUnique = true)]
+    [Index(nameof(SetName), nameof(SetCode), IsUnique = true)]
     public class Set
     {
         [Key]
@@ -15,6 +14,12 @@ namespace _001241528_Mason_Tehrani_Capstone.Models
         public string SetName { get; set; } = string.Empty;
 
         [Required]
+        public string SetCode { get; set; } = string.Empty;
+    }
+
+    public class SetListDto
+    {
+        public string SetName { get; set; } = string.Empty;
         public string SetCode { get; set; } = string.Empty;
     }
 }

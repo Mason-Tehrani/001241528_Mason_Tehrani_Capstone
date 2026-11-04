@@ -11,6 +11,8 @@ namespace _001241528_Mason_Tehrani_Capstone.Models
         public DateTimeOffset EntryDate { get; set; }
         [Required]
         public Guid UserID { get; set; }
+        [Required]
+        public string? description { get; set; }
 
 
     }

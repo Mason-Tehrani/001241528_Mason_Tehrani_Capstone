@@ -1,14 +1,31 @@
+
+
+
 @model IEnumerable<_001241528_Mason_Tehrani_Capstone.Models.Set>
 
 @{
     ViewData["Title"] = "Index";
 }
 
-<h1>Index</h1>
+<h1>Set List</h1>
 
-<p>
-    <a asp-action="Create">Create New</a>
-</p>
+@* Only admins can see the Import button *@
+@if (User.Identity?.IsAuthenticated == true &&
+     User.IsInRole("Admin"))
+{
+    <form asp-controller="Sets"
+          asp-action="Import"
+          method="post"
+          class="mb-3">
+
+        @Html.AntiForgeryToken()
+
+        <button type="submit" class="btn btn-primary">
+            Import new sets from API
+        </button>
+    </form>
+}
+
 <table class="table">
     <thead>
         <tr>
@@ -18,24 +35,21 @@
             <th>
                 @Html.DisplayNameFor(model => model.SetCode)
             </th>
-            <th></th>
         </tr>
     </thead>
+
     <tbody>
-@foreach (var item in Model) {
-        <tr>
+        @foreach (var item in Model)
+        {
+            <tr>
             <td>
                 @Html.DisplayFor(model => item.SetName)
             </td>
             <td>
                 @Html.DisplayFor(model => item.SetCode)
             </td>
-            <td>
-                <a asp-action="Edit" asp-route-id="@item.CardEntryId">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.CardEntryId">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.CardEntryId">Delete</a>
-            </td>
-        </tr>
-}
+            </tr>
+        }
     </tbody>
 </table>
+

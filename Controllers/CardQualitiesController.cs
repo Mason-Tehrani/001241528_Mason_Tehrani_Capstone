@@ -1,5 +1,6 @@
 
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using _001241528_Mason_Tehrani_Capstone.Models;
 using _001241528_Mason_Tehrani_Capstone.Data;
@@ -13,138 +14,136 @@ public class CardQualitiesController : Controller
         _context = context;
     }
 
-    // GET: CARDQUALITYS
-    public async Task<IActionResult> Index()    
+    // Everyone can view card qualities
+    [AllowAnonymous]
+    [HttpGet]
+    public async Task<IActionResult> Index()
     {
         return View(await _context.CardQualities.ToListAsync());
     }
 
-    // GET: CARDQUALITYS/Details/5
-    public async Task<IActionResult> Details(uint? id)
-    {
-        if (id == null)
-        {
-            return NotFound();
-        }
 
-        var cardquality = await _context.CardQualities
-            .FirstOrDefaultAsync(m => m.QualityID == id);
-        if (cardquality == null)
-        {
-            return NotFound();
-        }
-
-        return View(cardquality);
-    }
-
-    // GET: CARDQUALITYS/Create
+    // Only admins can access Create
+    [Authorize(Roles = "Admin")]
+    [HttpGet]
     public IActionResult Create()
     {
         return View();
     }
 
-    // POST: CARDQUALITYS/Create
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+    // Only admins can create card qualities
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Bind("QualityID,QualityName")] CardQuality cardquality)
+    public async Task<IActionResult> Create(
+        [Bind("QualityName")] CardQuality cardquality)
     {
         if (ModelState.IsValid)
         {
-            _context.Add(cardquality);
+            _context.CardQualities.Add(cardquality);
             await _context.SaveChangesAsync();
+
             return RedirectToAction(nameof(Index));
         }
+
         return View(cardquality);
     }
 
-    // GET: CARDQUALITYS/Edit/5
+    // Only admins can access Edit
+    [Authorize(Roles = "Admin")]
+    [HttpGet]
     public async Task<IActionResult> Edit(uint? id)
     {
         if (id == null)
-        {
             return NotFound();
-        }
 
         var cardquality = await _context.CardQualities.FindAsync(id);
+
         if (cardquality == null)
-        {
             return NotFound();
-        }
+
         return View(cardquality);
     }
 
-    // POST: CARDQUALITYS/Edit/5
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+    // Only admins can edit card qualities
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(uint? qualityid, [Bind("QualityID,QualityName")] CardQuality cardquality)
+    public async Task<IActionResult> Edit(
+        uint? id,
+        [Bind("QualityID,QualityName")] CardQuality updatedQuality)
     {
-        if (qualityid != cardquality.QualityID)
-        {
+        if (id == null || id != updatedQuality.QualityID)
             return NotFound();
-        }
+
+        var cardquality = await _context.CardQualities.FindAsync(id);
+
+        if (cardquality == null)
+            return NotFound();
 
         if (ModelState.IsValid)
         {
             try
             {
-                _context.Update(cardquality);
+                cardquality.QualityName = updatedQuality.QualityName;
+
                 await _context.SaveChangesAsync();
             }
             catch (DbUpdateConcurrencyException)
             {
-                if (!CardQualityExists(cardquality.QualityID))
-                {
+                if (!CardQualityExists(updatedQuality.QualityID))
                     return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
+
+                throw;
             }
+
             return RedirectToAction(nameof(Index));
         }
-        return View(cardquality);
+
+        return View(updatedQuality);
     }
 
-    // GET: CARDQUALITYS/Delete/5
+    // Only admins can access Delete
+    [Authorize(Roles = "Admin")]
+    [HttpGet]
     public async Task<IActionResult> Delete(uint? id)
     {
         if (id == null)
-        {
             return NotFound();
-        }
 
         var cardquality = await _context.CardQualities
-            .FirstOrDefaultAsync(m => m.QualityID == id);
+            .FirstOrDefaultAsync(q => q.QualityID == id);
+
         if (cardquality == null)
-        {
             return NotFound();
-        }
 
         return View(cardquality);
     }
 
-    // POST: CARDQUALITYS/Delete/5
-    [HttpPost, ActionName("Delete")]
+    // Only admins can delete card qualities
+    [Authorize(Roles = "Admin")]
+    [HttpPost]
+    [ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(uint? id)
     {
-        var cardquality = await _context.CardQualities.FindAsync(id);
-        if (cardquality != null)
-        {
-            _context.CardQualities.Remove(cardquality);
-        }
+        if (id == null)
+            return NotFound();
 
+        var cardquality = await _context.CardQualities.FindAsync(id);
+
+        if (cardquality == null)
+            return NotFound();
+
+        _context.CardQualities.Remove(cardquality);
         await _context.SaveChangesAsync();
+
         return RedirectToAction(nameof(Index));
     }
 
-    private bool CardQualityExists(uint? id)
+    private bool CardQualityExists(uint id)
     {
-        return _context.CardQualities.Any(e => e.QualityID == id);
+        return _context.CardQualities
+            .Any(q => q.QualityID == id);
     }
 }

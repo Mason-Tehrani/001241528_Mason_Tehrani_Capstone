@@ -223,17 +223,19 @@ namespace _001241528_Mason_Tehrani_Capstone.Data
             return 0;
         }
 
-        private static async Task<int> SeedSets(ApplicationDbContext context, YgoProAPIController api)
+        private static async Task<int> SeedSets(
+            ApplicationDbContext context,
+            YgoProAPIController api)
         {
             if (await context.Sets.AnyAsync())
                 return 1;
 
-            // Call your existing function
+            // Call your existing API function
             var result = await api.SetList();
 
             // Extract the list from the controller response
             if (result.Result is not OkObjectResult okResult ||
-                okResult.Value is not List<object> setList)
+                okResult.Value is not List<SetListDto> setList)
             {
                 return 1;
             }
@@ -241,8 +243,9 @@ namespace _001241528_Mason_Tehrani_Capstone.Data
             var sets = setList
                 .Select(set => new Set
                 {
-                    SetName = (string)set.GetType().GetProperty("SetName")?.GetValue(set),
-                    SetCode = (string)set.GetType().GetProperty("SetCode")?.GetValue(set)
+                    CardEntryId = Guid.NewGuid(),
+                    SetName = set.SetName,
+                    SetCode = set.SetCode
                 })
                 .ToList();
 

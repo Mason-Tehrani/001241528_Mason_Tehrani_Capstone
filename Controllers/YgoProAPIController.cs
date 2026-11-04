@@ -157,7 +157,7 @@ namespace _001241528_Mason_Tehrani_Capstone.Controllers
         }
 
         [HttpGet("SetList")]
-        public async Task<ActionResult<List<object>>> SetList()
+        public async Task<ActionResult<List<SetListDto>>> SetList()
         {
             HttpResponseMessage response = await _client.GetAsync(YgoProUrl);
 
@@ -176,12 +176,12 @@ namespace _001241528_Mason_Tehrani_Capstone.Controllers
                     .SelectMany(card => card.card_sets)
                     .Where(set => !string.IsNullOrWhiteSpace(set.set_name)
                                && !string.IsNullOrWhiteSpace(set.set_code))
-                    .Select(set => new
+                    .Select(set => new SetListDto
                     {
                         SetName = set.set_name,
                         SetCode = set.set_code
                     })
-                    .Distinct()
+                    .DistinctBy(set => set.SetCode)
                     .OrderBy(set => set.SetName)
                     .ToList();
 

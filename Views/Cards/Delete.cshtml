@@ -74,8 +74,9 @@
             @Html.DisplayFor(model => model.SetCode)
         </dd>
     </dl>
-    <form asp-action="Delete">
-        <input type="hidden" asp-for="CardEntryId" />
+    <form asp-action="Delete"
+          asp-route-cardentryid="@Model.CardEntryId"
+          method="post">
         <input type="submit" value="Delete" class="btn btn-danger" /> |
         <a asp-action="Index">Back to List</a>
     </form>

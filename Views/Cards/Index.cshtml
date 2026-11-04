@@ -1,77 +1,227 @@
 @model IEnumerable<_001241528_Mason_Tehrani_Capstone.Models.Card>
+@using System.Security.Claims
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Cards";
+
+    var userNames = ViewBag.UserNames as Dictionary<Guid, string>;
+    var rarityNames = ViewBag.RarityNames as Dictionary<int, string>;
+    var qualityNames = ViewBag.QualityNames as Dictionary<int, string>;
+
+    var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    Guid.TryParse(userId, out Guid currentUserId);
+
+    string currentSort = ViewBag.CurrentSort ?? "UserName";
+    string sortDirection = ViewBag.SortDirection ?? "asc";
+
+    int currentPage = ViewBag.CurrentPage ?? 1;
+    int totalPages = ViewBag.TotalPages ?? 0;
+    int totalItems = ViewBag.TotalItems ?? 0;
+    int pageSize = ViewBag.PageSize ?? 10;
+
+    string[] columns = {
+        "UserName",
+        "CardRarity",
+        "CardQuality",
+        "CardQuantity",
+        "YgoProId",
+        "ImageId",
+        "SetCode"
+    };
+
+    string[] headers = {
+        "User Name",
+        "Card Rarity",
+        "Card Quality",
+        "Quantity",
+        "YgoPro ID",
+        "Image ID",
+        "Set Code"
+    };
 }
 
-<h1>Index</h1>
+<h1>Cards</h1>
 
-<p>
-    <a asp-action="Create">Create New</a>
-</p>
-<table class="table">
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <p>
+        <a asp-action="Create" class="btn btn-primary">
+            Create New
+        </a>
+    </p>
+}
+
+<table class="table table-striped table-hover">
     <thead>
         <tr>
-            <th>
-                @Html.DisplayNameFor(model => model.UserAccountId)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.CardTableId)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.CardRarityId)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.CardQualityId)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.CardQuantity)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.YgoProId)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.ImageId)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.SetCode)
-            </th>
-            <th></th>
+            @for (int i = 0; i < columns.Length; i++)
+            {
+                string column = columns[i];
+
+                string nextDirection =
+                    currentSort == column &&
+                    sortDirection == "asc"
+                        ? "desc"
+                        : "asc";
+
+                <th>
+                    <a asp-action="Index"
+                       asp-route-sortColumn="@column"
+                       asp-route-sortDirection="@nextDirection"
+                       asp-route-page="1"
+                       class="text-decoration-none text-dark">
+
+                        @headers[i]
+
+                        @if (currentSort == column)
+                        {
+                            if (sortDirection == "asc")
+                            {
+                                <span>▲</span>
+                            }
+                            else
+                            {
+                                <span>▼</span>
+                            }
+                        }
+                        else
+                        {
+                            <span class="text-muted">↕</span>
+                        }
+                    </a>
+                </th>
+            }
+
+            <th>Actions</th>
         </tr>
     </thead>
+
     <tbody>
-@foreach (var item in Model) {
-        <tr>
-            <td>
-                @Html.DisplayFor(model => item.UserAccountId)
-            </td>
-            <td>
-                @Html.DisplayFor(model => item.CardTableId)
-            </td>
-            <td>
-                @Html.DisplayFor(model => item.CardRarityId)
-            </td>
-            <td>
-                @Html.DisplayFor(model => item.CardQualityId)
-            </td>
-            <td>
-                @Html.DisplayFor(model => item.CardQuantity)
-            </td>
-            <td>
-                @Html.DisplayFor(model => item.YgoProId)
-            </td>
-            <td>
-                @Html.DisplayFor(model => item.ImageId)
-            </td>
-            <td>
-                @Html.DisplayFor(model => item.SetCode)
-            </td>
-            <td>
-                <a asp-action="Edit" asp-route-id="@item.CardEntryId">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.CardEntryId">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.CardEntryId">Delete</a>
-            </td>
-        </tr>
-}
+        @foreach (var item in Model)
+        {
+            bool isOwner =
+                User.Identity?.IsAuthenticated == true &&
+                item.UserAccountId == currentUserId;
+
+            <tr>
+                <td>
+                    @(userNames != null &&
+                      userNames.TryGetValue(
+                          item.UserAccountId,
+                          out var username)
+                        ? username
+                        : "Unknown User")
+                </td>
+
+                <td>
+                    @(rarityNames != null &&
+                      rarityNames.TryGetValue(
+                          item.CardRarityId,
+                          out var rarity)
+                        ? rarity
+                        : "Unknown Rarity")
+                </td>
+
+                <td>
+                    @(qualityNames != null &&
+                      qualityNames.TryGetValue(
+                          item.CardQualityId,
+                          out var quality)
+                        ? quality
+                        : "Unknown Quality")
+                </td>
+
+                <td>@item.CardQuantity</td>
+                <td>@item.YgoProId</td>
+                <td>@item.ImageId</td>
+                <td>@item.SetCode</td>
+
+                <td>
+                    @if (isOwner)
+                    {
+                        <a asp-action="Edit"
+                           asp-route-cardentryid="@item.CardEntryId">
+                            Edit
+                        </a>
+                        <span> | </span>
+                    }
+
+                    <a asp-action="Details"
+                       asp-route-cardentryid="@item.CardEntryId">
+                        Details
+                    </a>
+
+                    @if (isOwner)
+                    {
+                        <span> | </span>
+
+                        <a asp-action="Delete"
+                           asp-route-cardentryid="@item.CardEntryId">
+                            Delete
+                        </a>
+                    }
+                </td>
+            </tr>
+        }
     </tbody>
 </table>
+
+@if (!Model.Any())
+{
+    <p class="text-muted">No cards found.</p>
+}
+
+@if (totalItems > 0)
+{
+    int firstItem = (currentPage - 1) * pageSize + 1;
+    int lastItem = Math.Min(currentPage * pageSize, totalItems);
+
+    <div class="d-flex justify-content-between align-items-center">
+
+        <p class="text-muted">
+            Showing @firstItem - @lastItem of @totalItems cards
+        </p>
+
+        <nav aria-label="Card pagination">
+            <ul class="pagination">
+
+                <!-- Previous -->
+                <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                    <a class="page-link"
+                       asp-action="Index"
+                       asp-route-page="@(currentPage - 1)"
+                       asp-route-sortColumn="@currentSort"
+                       asp-route-sortDirection="@sortDirection">
+                        Previous
+                    </a>
+                </li>
+
+                <!-- Page Numbers -->
+                @for (int i = 1; i <= totalPages; i++)
+                {
+                    <li class="page-item @(i == currentPage ? "active" : "")">
+                        <a class="page-link"
+                           asp-action="Index"
+                           asp-route-page="@i"
+                           asp-route-sortColumn="@currentSort"
+                           asp-route-sortDirection="@sortDirection">
+                            @i
+                        </a>
+                    </li>
+                }
+
+                <!-- Next -->
+                <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                    <a class="page-link"
+                       asp-action="Index"
+                       asp-route-page="@(currentPage + 1)"
+                       asp-route-sortColumn="@currentSort"
+                       asp-route-sortDirection="@sortDirection">
+                        Next
+                    </a>
+                </li>
+
+            </ul>
+        </nav>
+    </div>
+}

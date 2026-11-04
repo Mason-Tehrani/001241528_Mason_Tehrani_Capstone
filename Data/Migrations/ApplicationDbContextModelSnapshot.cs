@@ -312,6 +312,10 @@ namespace _001241528_Mason_Tehrani_Capstone.Data.Migrations
                     b.Property<Guid>("UserID")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.HasKey("EntryLogID");
 
                     b.ToTable("EntryLogs");
@@ -358,10 +362,7 @@ namespace _001241528_Mason_Tehrani_Capstone.Data.Migrations
 
                     b.HasKey("CardEntryId");
 
-                    b.HasIndex("SetCode")
-                        .IsUnique();
-
-                    b.HasIndex("SetName")
+                    b.HasIndex("SetName", "SetCode")
                         .IsUnique();
 
                     b.ToTable("Set");

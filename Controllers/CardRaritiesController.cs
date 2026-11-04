@@ -1,150 +1,97 @@
 
+using _001241528_Mason_Tehrani_Capstone.Controllers;
+using _001241528_Mason_Tehrani_Capstone.Data;
+using _001241528_Mason_Tehrani_Capstone.HelperMethods;
+using _001241528_Mason_Tehrani_Capstone.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using _001241528_Mason_Tehrani_Capstone.Models;
-using _001241528_Mason_Tehrani_Capstone.Data;
+using System.Security.Claims;
 
 public class CardRaritiesController : Controller
 {
     private readonly ApplicationDbContext _context;
+    private readonly HttpClient _httpClient;
+    private readonly EntryLogger _entryLogger;
 
-    public CardRaritiesController(ApplicationDbContext context)
+    public CardRaritiesController(
+        ApplicationDbContext context,
+        IHttpClientFactory httpClientFactory,
+        EntryLogger entryLogger)
     {
         _context = context;
+        _httpClient = httpClientFactory.CreateClient();
+        _entryLogger = entryLogger;
     }
 
-    // GET: CARDRARITYS
-    public async Task<IActionResult> Index()    
+    // Everyone can view card rarities
+    [AllowAnonymous]
+    [HttpGet]
+    public async Task<IActionResult> Index()
     {
         return View(await _context.CardRarities.ToListAsync());
     }
 
-    // GET: CARDRARITYS/Details/5
-    public async Task<IActionResult> Details(uint? id)
-    {
-        if (id == null)
-        {
-            return NotFound();
-        }
-
-        var cardrarity = await _context.CardRarities
-            .FirstOrDefaultAsync(m => m.RarityID == id);
-        if (cardrarity == null)
-        {
-            return NotFound();
-        }
-
-        return View(cardrarity);
-    }
-
-    // GET: CARDRARITYS/Create
-    public IActionResult Create()
-    {
-        return View();
-    }
-
-    // POST: CARDRARITYS/Create
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
-    [HttpPost]
+    // Only admins can import card rarities
+    [HttpPost("CardRarities/Import")]
+    [Authorize(Roles = "Admin")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Bind("RarityID,RarityName")] CardRarity cardrarity)
+    public async Task<IActionResult> Import()
     {
-        if (ModelState.IsValid)
+        // Call API
+        var api = new YgoProAPIController(_httpClient);
+        var result = await api.RarityList();
+
+        if (result.Result is not OkObjectResult okResult ||
+            okResult.Value is not List<string> rarityList)
         {
-            _context.Add(cardrarity);
+            return BadRequest("Failed to retrieve rarities from API.");
+        }
+
+        // Retrieve existing rarity names
+        var existingRarities = (await _context.CardRarities
+            .Select(r => r.RarityName)
+            .ToListAsync())
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        // Find rarities that do not already exist
+        var newRarities = rarityList
+            .Where(r => !string.IsNullOrWhiteSpace(r))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Where(r => !existingRarities.Contains(r))
+            .Select(r => new CardRarity
+            {
+                RarityName = r
+            })
+            .ToList();
+
+        // Insert new rarities
+        if (newRarities.Count > 0)
+        {
+            _context.CardRarities.AddRange(newRarities);
             await _context.SaveChangesAsync();
-            return RedirectToAction(nameof(Index));
         }
-        return View(cardrarity);
-    }
 
-    // GET: CARDRARITYS/Edit/5
-    public async Task<IActionResult> Edit(uint? id)
-    {
-        if (id == null)
+        // Get the currently logged-in user's ID
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        // Convert string to Guid
+        if (!Guid.TryParse(userId, out Guid userGuid))
         {
-            return NotFound();
+            return Forbid();
         }
 
-        var cardrarity = await _context.CardRarities.FindAsync(id);
-        if (cardrarity == null)
+        await _entryLogger.AddEntryAsync(
+            userGuid,
+            "updated the rarity list and added " + newRarities.Count + " new rarities."
+        );
+
+        return Ok(new
         {
-            return NotFound();
-        }
-        return View(cardrarity);
-    }
-
-    // POST: CARDRARITYS/Edit/5
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(uint? rarityid, [Bind("RarityID,RarityName")] CardRarity cardrarity)
-    {
-        if (rarityid != cardrarity.RarityID)
-        {
-            return NotFound();
-        }
-
-        if (ModelState.IsValid)
-        {
-            try
-            {
-                _context.Update(cardrarity);
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!CardRarityExists(cardrarity.RarityID))
-                {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
-            }
-            return RedirectToAction(nameof(Index));
-        }
-        return View(cardrarity);
-    }
-
-    // GET: CARDRARITYS/Delete/5
-    public async Task<IActionResult> Delete(uint? id)
-    {
-        if (id == null)
-        {
-            return NotFound();
-        }
-
-        var cardrarity = await _context.CardRarities
-            .FirstOrDefaultAsync(m => m.RarityID == id);
-        if (cardrarity == null)
-        {
-            return NotFound();
-        }
-
-        return View(cardrarity);
-    }
-
-    // POST: CARDRARITYS/Delete/5
-    [HttpPost, ActionName("Delete")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteConfirmed(uint? id)
-    {
-        var cardrarity = await _context.CardRarities.FindAsync(id);
-        if (cardrarity != null)
-        {
-            _context.CardRarities.Remove(cardrarity);
-        }
-
-        await _context.SaveChangesAsync();
-        return RedirectToAction(nameof(Index));
-    }
-
-    private bool CardRarityExists(uint? rarityid)
-    {
-        return _context.CardRarities.Any(e => e.RarityID == rarityid);
+            TotalFromApi = rarityList.Count,
+            Added = newRarities.Count,
+            Skipped = rarityList.Count - newRarities.Count,
+            Message = "Card rarity import completed successfully."
+        });
     }
 }

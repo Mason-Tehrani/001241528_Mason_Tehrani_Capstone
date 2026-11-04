@@ -1,35 +1,46 @@
+
 @model IEnumerable<_001241528_Mason_Tehrani_Capstone.Models.CardRarity>
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Card Rarities";
 }
 
-<h1>Index</h1>
+<h1>Card Rarities</h1>
 
-<p>
-    <a asp-action="Create">Create New</a>
-</p>
+@* Only admins can see the Import button *@
+@if (User.Identity?.IsAuthenticated == true &&
+     User.IsInRole("Admin"))
+{
+    <form asp-controller="CardRarities"
+          asp-action="Import"
+          method="post"
+          class="mb-3">
+
+        @Html.AntiForgeryToken()
+
+        <button type="submit" class="btn btn-primary">
+            Import Card Rarities from API
+        </button>
+    </form>
+}
+
 <table class="table">
     <thead>
         <tr>
             <th>
                 @Html.DisplayNameFor(model => model.RarityName)
             </th>
-            <th></th>
         </tr>
     </thead>
+
     <tbody>
-@foreach (var item in Model) {
-        <tr>
-            <td>
-                @Html.DisplayFor(model => item.RarityName)
-            </td>
-            <td>
-                <a asp-action="Edit" asp-route-id="@item.RarityID">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.RarityID">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.RarityID">Delete</a>
-            </td>
-        </tr>
-}
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>
+                    @Html.DisplayFor(modelItem => item.RarityName)
+                </td>
+            </tr>
+        }
     </tbody>
 </table>

@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
-
+using _001241528_Mason_Tehrani_Capstone.HelperMethods;
 
 public class CardsController : Controller
 {
@@ -27,17 +27,138 @@ public class CardsController : Controller
 
     private readonly ApplicationDbContext _context;
     private readonly UserManager<IdentityUser> _userManager;
+    private readonly EntryLogger _entryLogger;
 
-    public CardsController(ApplicationDbContext context )
+    public CardsController(
+        ApplicationDbContext context,
+        EntryLogger entryLogger)
     {
         _context = context;
+        _entryLogger = entryLogger;
     }
 
-    // GET: CARDS
-    public async Task<IActionResult> Index()    
+
+    public async Task<IActionResult> Index(
+        string sortColumn = "UserName",
+        string sortDirection = "asc",
+        int page = 1)
     {
-        return View(await _context.Cards.ToListAsync());
+        var cards = await _context.Cards.ToListAsync();
+
+        // Get usernames and convert string IDs to GUIDs
+        var users = await _context.Users
+            .Select(u => new
+            {
+                u.Id,
+                u.UserName
+            })
+            .ToListAsync();
+
+        var userNames = users
+            .Where(u => Guid.TryParse(u.Id, out _))
+            .ToDictionary(
+                u => Guid.Parse(u.Id),
+                u => u.UserName ?? "Unknown User"
+            );
+
+        var rarities = await _context.CardRarities
+            .ToListAsync();
+
+        var rarityNames = rarities
+            .ToDictionary(
+                r => (int)r.RarityID,
+                r => r.RarityName
+            );
+
+        var qualities = await _context.CardQualities
+            .ToListAsync();
+
+        var qualityNames = qualities
+            .ToDictionary(
+                q => (int)q.QualityID,
+                q => q.QualityName
+            );
+
+        // Sorting
+        sortDirection = sortDirection?.ToLower() == "desc"
+            ? "desc"
+            : "asc";
+
+        bool descending = sortDirection == "desc";
+
+        IEnumerable<Card> sortedCards = sortColumn switch
+        {
+            "UserName" => descending
+                ? cards.OrderByDescending(c =>
+                    userNames.GetValueOrDefault(c.UserAccountId, ""))
+                : cards.OrderBy(c =>
+                    userNames.GetValueOrDefault(c.UserAccountId, "")),
+
+            "CardRarity" => descending
+                ? cards.OrderByDescending(c =>
+                    rarityNames.GetValueOrDefault(c.CardRarityId, ""))
+                : cards.OrderBy(c =>
+                    rarityNames.GetValueOrDefault(c.CardRarityId, "")),
+
+            "CardQuality" => descending
+                ? cards.OrderByDescending(c =>
+                    qualityNames.GetValueOrDefault(c.CardQualityId, ""))
+                : cards.OrderBy(c =>
+                    qualityNames.GetValueOrDefault(c.CardQualityId, "")),
+
+            "CardQuantity" => descending
+                ? cards.OrderByDescending(c => c.CardQuantity)
+                : cards.OrderBy(c => c.CardQuantity),
+
+            "YgoProId" => descending
+                ? cards.OrderByDescending(c => c.YgoProId)
+                : cards.OrderBy(c => c.YgoProId),
+
+            "ImageId" => descending
+                ? cards.OrderByDescending(c => c.ImageId)
+                : cards.OrderBy(c => c.ImageId),
+
+            "SetCode" => descending
+                ? cards.OrderByDescending(c => c.SetCode)
+                : cards.OrderBy(c => c.SetCode),
+
+            _ => cards.OrderBy(c =>
+                userNames.GetValueOrDefault(c.UserAccountId, ""))
+        };
+
+        // Pagination
+        const int pageSize = 10;
+
+        int totalItems = cards.Count;
+
+        int totalPages = (int)Math.Ceiling(
+            totalItems / (double)pageSize
+        );
+
+        page = Math.Max(1, Math.Min(page, Math.Max(1, totalPages)));
+
+        var pagedCards = sortedCards
+    .OrderBy(c => 0)
+    .Skip((page - 1) * pageSize)
+    .Take(pageSize)
+    .ToList();
+
+        // Pass values to view
+        ViewBag.UserNames = userNames;
+        ViewBag.RarityNames = rarityNames;
+        ViewBag.QualityNames = qualityNames;
+
+        ViewBag.CurrentSort = sortColumn;
+        ViewBag.SortDirection = sortDirection;
+
+        ViewBag.CurrentPage = page;
+        ViewBag.TotalPages = totalPages;
+        ViewBag.TotalItems = totalItems;
+        ViewBag.PageSize = pageSize;
+
+        return View(pagedCards);
     }
+
 
     // GET: CARDS/Details/5
     public async Task<IActionResult> Details(System.Guid? cardentryid)
@@ -56,6 +177,7 @@ public class CardsController : Controller
 
         return View(card);
     }
+
     [Authorize]
     [HttpGet]
     public async Task<IActionResult> Create()
@@ -64,132 +186,205 @@ public class CardsController : Controller
         return View();
     }
 
+
     [Authorize]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
-     [Bind("CardTableId,CardRarityId,CardQualityId,CardQuantity,YgoProId,ImageId,SetCode")]
+        [Bind("CardRarityId,CardQualityId,CardQuantity,YgoProId,ImageId,SetCode")]
     Card card)
     {
-        // Get the logged-in user's ID from their claims
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (!Guid.TryParse(userId, out Guid userGuid))
-        {
             return Forbid();
-        }
 
-        // Assign the logged-in user to the card
         card.UserAccountId = userGuid;
-
-        // Generate a unique card ID
         card.CardEntryId = Guid.NewGuid();
+        card.CardTableId = 1;
 
-        // Remove validation errors for server-assigned fields
         ModelState.Remove(nameof(Card.UserAccountId));
         ModelState.Remove(nameof(Card.CardEntryId));
+        ModelState.Remove(nameof(Card.CardTableId));
 
         if (ModelState.IsValid)
         {
             _context.Cards.Add(card);
             await _context.SaveChangesAsync();
 
+            // Log successful creation
+            await _entryLogger.AddEntryAsync(
+                userGuid,
+                "Created a new card : " + card.CardEntryId
+            );
+
             return RedirectToAction(nameof(Index));
         }
 
-        // Reload dropdowns if validation fails
         await LoadDropdowns();
 
         return View(card);
     }
 
-    // GET: CARDS/Edit/5
-    public async Task<IActionResult> Edit(System.Guid? cardentryid)
+
+    [Authorize]
+    [HttpGet]
+    public async Task<IActionResult> Edit(Guid? cardentryid)
     {
         if (cardentryid == null)
-        {
             return NotFound();
-        }
 
         var card = await _context.Cards.FindAsync(cardentryid);
+
         if (card == null)
-        {
             return NotFound();
-        }
+
+        // Only the card owner can edit
+        if (!IsCardOwner(card))
+            return Forbid();
+
+        // Load rarity and quality dropdowns
+        await LoadDropdowns();
+
         return View(card);
     }
 
     // POST: CARDS/Edit/5
     // To protect from overposting attacks, enable the specific properties you want to bind to.
     // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+    [Authorize]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(System.Guid? cardentryid, [Bind("CardEntryId,UserAccountId,CardTableId,CardRarityId,CardQualityId,CardQuantity,YgoProId,ImageId,SetCode")] Card card)
+    public async Task<IActionResult> Edit(
+      Guid? cardentryid,
+      [Bind("CardEntryId,CardRarityId,CardQualityId,CardQuantity,YgoProId,ImageId,SetCode")]
+    Card updatedCard)
     {
-        if (cardentryid != card.CardEntryId)
+        if (cardentryid == null ||
+            cardentryid != updatedCard.CardEntryId)
         {
             return NotFound();
         }
+
+        // Retrieve the existing card from the database
+        var card = await _context.Cards.FindAsync(cardentryid);
+
+        if (card == null)
+            return NotFound();
+
+        // Verify ownership before updating
+        if (!IsCardOwner(card))
+            return Forbid();
+
+        // Update only editable fields
+        card.CardRarityId = updatedCard.CardRarityId;
+        card.CardQualityId = updatedCard.CardQualityId;
+        card.CardQuantity = updatedCard.CardQuantity;
+        card.YgoProId = updatedCard.YgoProId;
+        card.ImageId = updatedCard.ImageId;
+        card.SetCode = updatedCard.SetCode;
+
+        // Server-controlled fields remain unchanged:
+        // CardEntryId, UserAccountId, CardTableId
+
+        ModelState.Remove(nameof(Card.UserAccountId));
+        ModelState.Remove(nameof(Card.CardTableId));
 
         if (ModelState.IsValid)
         {
             try
             {
-                _context.Update(card);
                 await _context.SaveChangesAsync();
+
+                // Log successful edit
+                await _entryLogger.AddEntryAsync(
+                    card.UserAccountId,
+                    "Edited an existing card : " + card.CardEntryId
+                );
+
+                return RedirectToAction(nameof(Index));
             }
             catch (DbUpdateConcurrencyException)
             {
                 if (!CardExists(card.CardEntryId))
-                {
                     return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
+
+                throw;
             }
-            return RedirectToAction(nameof(Index));
         }
+
+        await LoadDropdowns();
+
+
+
         return View(card);
     }
 
     // GET: CARDS/Delete/5
-    public async Task<IActionResult> Delete(System.Guid? cardentryid)
+    [Authorize]
+    [HttpGet]
+    public async Task<IActionResult> Delete(Guid? cardentryid)
     {
         if (cardentryid == null)
-        {
             return NotFound();
-        }
 
         var card = await _context.Cards
-            .FirstOrDefaultAsync(m => m.CardEntryId == cardentryid);
+            .FirstOrDefaultAsync(c => c.CardEntryId == cardentryid);
+
         if (card == null)
-        {
             return NotFound();
-        }
+
+        // Only the owner can access the delete page
+        if (!IsCardOwner(card))
+            return Forbid();
 
         return View(card);
     }
 
     // POST: CARDS/Delete/5
-    [HttpPost, ActionName("Delete")]
+    [Authorize]
+    [HttpPost]
+    [ActionName("Delete")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteConfirmed(System.Guid? cardentryid)
+    public async Task<IActionResult> DeleteConfirmed(Guid? cardentryid)
     {
-        var card = await _context.Cards.FindAsync(cardentryid);
-        if (card != null)
-        {
-            _context.Cards.Remove(card);
-        }
+        if (cardentryid == null)
+            return NotFound();
 
+        var card = await _context.Cards.FindAsync(cardentryid);
+
+        if (card == null)
+            return NotFound();
+
+        var userGuid = card.UserAccountId;
+
+        // Verify ownership before deleting
+        if (!IsCardOwner(card))
+            return Forbid();
+
+        _context.Cards.Remove(card);
         await _context.SaveChangesAsync();
+
+        await _entryLogger.AddEntryAsync(
+            userGuid,
+            "deleted a card : " + cardentryid
+        );
+
+
         return RedirectToAction(nameof(Index));
     }
 
     private bool CardExists(System.Guid? cardentryid)
     {
         return _context.Cards.Any(e => e.CardEntryId == cardentryid);
+    }
+
+    private bool IsCardOwner(Card card)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        return Guid.TryParse(userId, out Guid userGuid)
+            && card.UserAccountId == userGuid;
     }
 }
 

@@ -1,0 +1,77 @@
+@model IEnumerable<_001241528_Mason_Tehrani_Capstone.Models.Card>
+
+@{
+    ViewData["Title"] = "Index";
+}
+
+<h1>Index</h1>
+
+<p>
+    <a asp-action="Create">Create New</a>
+</p>
+<table class="table">
+    <thead>
+        <tr>
+            <th>
+                @Html.DisplayNameFor(model => model.UserAccountId)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.CardTableId)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.CardRarityId)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.CardQualityId)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.CardQuantity)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.YgoProId)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.ImageId)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.SetCode)
+            </th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+@foreach (var item in Model) {
+        <tr>
+            <td>
+                @Html.DisplayFor(model => item.UserAccountId)
+            </td>
+            <td>
+                @Html.DisplayFor(model => item.CardTableId)
+            </td>
+            <td>
+                @Html.DisplayFor(model => item.CardRarityId)
+            </td>
+            <td>
+                @Html.DisplayFor(model => item.CardQualityId)
+            </td>
+            <td>
+                @Html.DisplayFor(model => item.CardQuantity)
+            </td>
+            <td>
+                @Html.DisplayFor(model => item.YgoProId)
+            </td>
+            <td>
+                @Html.DisplayFor(model => item.ImageId)
+            </td>
+            <td>
+                @Html.DisplayFor(model => item.SetCode)
+            </td>
+            <td>
+                <a asp-action="Edit" asp-route-id="@item.CardEntryId">Edit</a> |
+                <a asp-action="Details" asp-route-id="@item.CardEntryId">Details</a> |
+                <a asp-action="Delete" asp-route-id="@item.CardEntryId">Delete</a>
+            </td>
+        </tr>
+}
+    </tbody>
+</table>

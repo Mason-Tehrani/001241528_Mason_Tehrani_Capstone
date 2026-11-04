@@ -4,7 +4,7 @@ namespace _001241528_Mason_Tehrani_Capstone.Models
 {
     public class CardRarity
     {
-        [Required]
+        [Key]
         [Range(0, uint.MaxValue)]
         public uint RarityID { get; set; }
 

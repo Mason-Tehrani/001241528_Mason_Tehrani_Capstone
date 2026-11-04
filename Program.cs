@@ -16,11 +16,22 @@ namespace _001241528_Mason_Tehrani_Capstone
                 options.UseSqlServer(connectionString));
             builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-            builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.RequireConfirmedAccount = true)
+            builder.Services.AddDefaultIdentity<ApplicationUser>(options => options.SignIn.RequireConfirmedAccount = false)
+                .AddRoles<IdentityRole>()
                 .AddEntityFrameworkStores<ApplicationDbContext>();
             builder.Services.AddControllersWithViews();
 
+            //needed for YGOPRO API calls
+            builder.Services.AddHttpClient();
+
             var app = builder.Build();
+
+            using (var scope = app.Services.CreateScope())
+            {
+                SeedData.SeedUsersAndRoles(scope.ServiceProvider).Wait();
+                SeedData.SeedRarityAndQuality(scope.ServiceProvider).Wait();
+
+            }
 
             // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())

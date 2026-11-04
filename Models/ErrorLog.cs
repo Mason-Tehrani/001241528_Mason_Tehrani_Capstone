@@ -4,6 +4,7 @@ namespace _001241528_Mason_Tehrani_Capstone.Models
 {
     public class ErrorLog
     {
+        [Key]
         public Guid ErrorId { get; set; } = Guid.NewGuid();
 
         [Required]

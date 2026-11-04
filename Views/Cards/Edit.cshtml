@@ -1,0 +1,69 @@
+@model _001241528_Mason_Tehrani_Capstone.Models.Card
+
+@{
+    ViewData["Title"] = "Edit";
+}
+
+<h1>Edit</h1>
+
+<h4>Card</h4>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <form asp-action="Edit">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <input type="hidden" asp-for="CardEntryId" />
+            <div class="form-group">
+                <label asp-for="UserAccountId" class="control-label"></label>
+                <input asp-for="UserAccountId" class="form-control" />
+                <span asp-validation-for="UserAccountId" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="CardTableId" class="control-label"></label>
+                <input asp-for="CardTableId" class="form-control" />
+                <span asp-validation-for="CardTableId" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="CardRarityId" class="control-label"></label>
+                <input asp-for="CardRarityId" class="form-control" />
+                <span asp-validation-for="CardRarityId" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="CardQualityId" class="control-label"></label>
+                <input asp-for="CardQualityId" class="form-control" />
+                <span asp-validation-for="CardQualityId" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="CardQuantity" class="control-label"></label>
+                <input asp-for="CardQuantity" class="form-control" />
+                <span asp-validation-for="CardQuantity" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="YgoProId" class="control-label"></label>
+                <input asp-for="YgoProId" class="form-control" />
+                <span asp-validation-for="YgoProId" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="ImageId" class="control-label"></label>
+                <input asp-for="ImageId" class="form-control" />
+                <span asp-validation-for="ImageId" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="SetCode" class="control-label"></label>
+                <input asp-for="SetCode" class="form-control" />
+                <span asp-validation-for="SetCode" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <input type="submit" value="Save" class="btn btn-primary" />
+            </div>
+        </form>
+    </div>
+</div>
+
+<div>
+    <a asp-action="Index">Back to List</a>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

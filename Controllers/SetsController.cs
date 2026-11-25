@@ -14,7 +14,6 @@ public class SetsController : Controller
     private readonly HttpClient _httpClient;
     private readonly EntryLogger _entryLogger;
 
-    // Constructor name must match SetsController
     public SetsController(
         ApplicationDbContext context,
         IHttpClientFactory httpClientFactory,
@@ -25,12 +24,93 @@ public class SetsController : Controller
         _entryLogger = entryLogger;
     }
 
-    // Everyone can view sets
     [AllowAnonymous]
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(
+     string search = "",
+     string sort = "SetName",
+     string sortDirection = "asc",
+     int page = 1)
     {
-        return View(await _context.Set.ToListAsync());
+        const int pageSize = 100;
+
+        search = search?.Trim() ?? "";
+
+        // Validate sorting parameters
+        if (sort != "SetName" && sort != "SetCode")
+        {
+            sort = "SetName";
+        }
+
+        if (sortDirection != "desc")
+        {
+            sortDirection = "asc";
+        }
+
+        // Create database query
+        IQueryable<Set> query = _context.Set.AsNoTracking();
+
+        // Apply search filtration
+        if (search.Length >= 3)
+        {
+            query = query.Where(s =>
+                s.SetName.Contains(search) ||
+                s.SetCode.Contains(search));
+        }
+        else if (search.Length > 0)
+        {
+            ViewBag.SearchError =
+                "Search must contain at least 3 characters.";
+        }
+
+        // Count matching records before pagination
+        int totalItems = await query.CountAsync();
+
+        int totalPages = (int)Math.Ceiling(
+            totalItems / (double)pageSize);
+
+        // Validate requested page
+        page = Math.Clamp(page, 1, Math.Max(1, totalPages));
+
+        // Apply sorting
+        switch (sort)
+        {
+            case "SetCode":
+                query = sortDirection == "desc"
+                    ? query.OrderByDescending(s => s.SetCode)
+                           .ThenBy(s => s.CardEntryId)
+                    : query.OrderBy(s => s.SetCode)
+                           .ThenBy(s => s.CardEntryId);
+                break;
+
+            case "SetName":
+            default:
+                query = sortDirection == "desc"
+                    ? query.OrderByDescending(s => s.SetName)
+                           .ThenBy(s => s.CardEntryId)
+                    : query.OrderBy(s => s.SetName)
+                           .ThenBy(s => s.CardEntryId);
+                break;
+        }
+
+        // Apply pagination at the database level
+        var sets = await query
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+
+        // Preserve search and sorting parameters
+        ViewBag.Search = search;
+        ViewBag.CurrentSort = sort;
+        ViewBag.SortDirection = sortDirection;
+
+        // Pagination information
+        ViewBag.CurrentPage = page;
+        ViewBag.TotalPages = totalPages;
+        ViewBag.TotalItems = totalItems;
+        ViewBag.PageSize = pageSize;
+
+        return View(sets);
     }
 
     // Only admins can import sets
@@ -40,7 +120,8 @@ public class SetsController : Controller
     public async Task<IActionResult> Import()
     {
         // Get logged-in user's ID
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = User.FindFirstValue(
+            ClaimTypes.NameIdentifier);
 
         if (!Guid.TryParse(userId, out Guid userGuid))
             return Forbid();
@@ -53,7 +134,8 @@ public class SetsController : Controller
         if (result.Result is not OkObjectResult okResult ||
             okResult.Value is not List<SetListDto> setList)
         {
-            return BadRequest("Failed to retrieve sets from API.");
+            return BadRequest(
+                "Failed to retrieve sets from API.");
         }
 
         // Get existing set codes

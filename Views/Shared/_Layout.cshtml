@@ -30,6 +30,16 @@
 								Cards
 							</a>
 						</li>
+						@if (User.Identity?.IsAuthenticated == true)
+						{
+							<li class="nav-item">
+								<a class="nav-link text-dark"
+								   asp-controller="Cards"
+								   asp-action="MyCards">
+									My Cards
+								</a>
+							</li>
+						}
 						<li class="nav-item">
 							<a class="nav-link text-dark" asp-controller="CardRarities" asp-action="Index">
 								Card Rarity

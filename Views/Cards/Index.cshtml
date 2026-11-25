@@ -13,6 +13,7 @@
 
     string currentSort = ViewBag.CurrentSort ?? "UserName";
     string sortDirection = ViewBag.SortDirection ?? "asc";
+    string searchString = ViewBag.SearchString ?? "";
 
     int currentPage = ViewBag.CurrentPage ?? 1;
     int totalPages = ViewBag.TotalPages ?? 0;
@@ -42,16 +43,53 @@
 
 <h1>Cards</h1>
 
-@if (User.Identity?.IsAuthenticated == true)
-{
-    <p>
-        <a asp-action="Create" class="btn btn-primary">
-            Create New
-        </a>
-    </p>
-}
+<!-- Search Form -->
+<form asp-action="Index" method="get" class="mb-3">
 
+    <input type="hidden"
+           name="sortColumn"
+           value="@currentSort" />
+
+    <input type="hidden"
+           name="sortDirection"
+           value="@sortDirection" />
+
+    <input type="hidden"
+           name="page"
+           value="1" />
+
+    <div class="input-group">
+
+        <input type="search"
+               name="searchString"
+               class="form-control"
+               value="@searchString"
+               minlength="3"
+               placeholder="Search cards (minimum 3 characters)"
+               aria-label="Search cards" />
+
+        <button type="submit" class="btn btn-primary">
+            Search
+        </button>
+
+        <a asp-action="Index"
+           asp-route-sortColumn="@currentSort"
+           asp-route-sortDirection="@sortDirection"
+           class="btn btn-outline-secondary">
+            Clear
+        </a>
+
+    </div>
+
+    <small class="text-muted">
+        Enter at least 3 characters to filter cards.
+    </small>
+
+</form>
+
+<!-- Cards Table -->
 <table class="table table-striped table-hover">
+
     <thead>
         <tr>
             @for (int i = 0; i < columns.Length; i++)
@@ -68,6 +106,7 @@
                     <a asp-action="Index"
                        asp-route-sortColumn="@column"
                        asp-route-sortDirection="@nextDirection"
+                       asp-route-searchString="@searchString"
                        asp-route-page="1"
                        class="text-decoration-none text-dark">
 
@@ -88,6 +127,7 @@
                         {
                             <span class="text-muted">↕</span>
                         }
+
                     </a>
                 </th>
             }
@@ -137,29 +177,12 @@
                 <td>@item.SetCode</td>
 
                 <td>
-                    @if (isOwner)
-                    {
-                        <a asp-action="Edit"
-                           asp-route-cardentryid="@item.CardEntryId">
-                            Edit
-                        </a>
-                        <span> | </span>
-                    }
-
+             
                     <a asp-action="Details"
                        asp-route-cardentryid="@item.CardEntryId">
                         Details
                     </a>
 
-                    @if (isOwner)
-                    {
-                        <span> | </span>
-
-                        <a asp-action="Delete"
-                           asp-route-cardentryid="@item.CardEntryId">
-                            Delete
-                        </a>
-                    }
                 </td>
             </tr>
         }
@@ -171,57 +194,147 @@
     <p class="text-muted">No cards found.</p>
 }
 
-@if (totalItems > 0)
+
+<!-- Pagination -->
+@{
+    int firstItem = totalItems == 0
+        ? 0
+        : ((currentPage - 1) * pageSize) + 1;
+
+    int lastItem = Math.Min(
+        currentPage * pageSize, totalItems);
+
+    int startPage = Math.Max(1, currentPage - 2);
+    int endPage = Math.Min(totalPages, currentPage + 2);
+}
+
+<p class="text-muted">
+    Showing @firstItem–@lastItem of @totalItems cards
+</p>
+
+@if (totalPages > 1)
 {
-    int firstItem = (currentPage - 1) * pageSize + 1;
-    int lastItem = Math.Min(currentPage * pageSize, totalItems);
+    <nav aria-label="Card pagination">
 
-    <div class="d-flex justify-content-between align-items-center">
+        <ul class="pagination justify-content-center">
 
-        <p class="text-muted">
-            Showing @firstItem - @lastItem of @totalItems cards
-        </p>
+            <!-- First Page -->
+            <li class="page-item @(currentPage == 1 ? "disabled" : "")">
 
-        <nav aria-label="Card pagination">
-            <ul class="pagination">
+                @if (currentPage == 1)
+                {
+                    <span class="page-link">First</span>
+                }
+                else
+                {
+                    <a class="page-link"
+                       asp-action="Index"
+                       asp-route-page="1"
+                       asp-route-sortColumn="@currentSort"
+                       asp-route-sortDirection="@sortDirection"
+                       asp-route-searchString="@searchString">
+                        First
+                    </a>
+                }
 
-                <!-- Previous -->
-                <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+            </li>
+
+            <!-- Previous Page -->
+            <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+
+                @if (currentPage == 1)
+                {
+                    <span class="page-link">Previous</span>
+                }
+                else
+                {
                     <a class="page-link"
                        asp-action="Index"
                        asp-route-page="@(currentPage - 1)"
                        asp-route-sortColumn="@currentSort"
-                       asp-route-sortDirection="@sortDirection">
+                       asp-route-sortDirection="@sortDirection"
+                       asp-route-searchString="@searchString">
                         Previous
                     </a>
-                </li>
+                }
 
-                <!-- Page Numbers -->
-                @for (int i = 1; i <= totalPages; i++)
-                {
-                    <li class="page-item @(i == currentPage ? "active" : "")">
+            </li>
+
+            <!-- Numbered Pages -->
+            @for (int i = startPage; i <= endPage; i++)
+            {
+                <li class="page-item @(i == currentPage ? "active" : "")">
+
+                    @if (i == currentPage)
+                    {
+                        <span class="page-link"
+                              aria-current="page">
+                            @i
+                        </span>
+                    }
+                    else
+                    {
                         <a class="page-link"
                            asp-action="Index"
                            asp-route-page="@i"
                            asp-route-sortColumn="@currentSort"
-                           asp-route-sortDirection="@sortDirection">
+                           asp-route-sortDirection="@sortDirection"
+                           asp-route-searchString="@searchString">
                             @i
                         </a>
-                    </li>
-                }
+                    }
 
-                <!-- Next -->
-                <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                </li>
+            }
+
+            <!-- Next Page -->
+            <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+
+                @if (currentPage == totalPages)
+                {
+                    <span class="page-link">Next</span>
+                }
+                else
+                {
                     <a class="page-link"
                        asp-action="Index"
                        asp-route-page="@(currentPage + 1)"
                        asp-route-sortColumn="@currentSort"
-                       asp-route-sortDirection="@sortDirection">
+                       asp-route-sortDirection="@sortDirection"
+                       asp-route-searchString="@searchString">
                         Next
                     </a>
-                </li>
+                }
 
-            </ul>
-        </nav>
-    </div>
+            </li>
+
+            <!-- Last Page -->
+            <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+
+                @if (currentPage == totalPages)
+                {
+                    <span class="page-link">Last</span>
+                }
+                else
+                {
+                    <a class="page-link"
+                       asp-action="Index"
+                       asp-route-page="@totalPages"
+                       asp-route-sortColumn="@currentSort"
+                       asp-route-sortDirection="@sortDirection"
+                       asp-route-searchString="@searchString">
+                        Last
+                    </a>
+                }
+
+            </li>
+
+        </ul>
+
+    </nav>
+
+    <p class="text-center text-muted">
+        Page @currentPage of @totalPages
+    </p>
 }
+

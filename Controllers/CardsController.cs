@@ -38,14 +38,76 @@ public class CardsController : Controller
     }
 
 
+    // GET: Cards/Index
+    [HttpGet]
     public async Task<IActionResult> Index(
         string sortColumn = "UserName",
         string sortDirection = "asc",
-        int page = 1)
+        int page = 1,
+        string searchString = "")
     {
-        var cards = await _context.Cards.ToListAsync();
+        return await LoadCards(
+            sortColumn,
+            sortDirection,
+            page,
+            searchString,
+            false
+        );
+    }
 
-        // Get usernames and convert string IDs to GUIDs
+    // GET: Cards/MyCards
+    [Authorize]
+    [HttpGet]
+    public async Task<IActionResult> MyCards(
+        string sortColumn = "UserName",
+        string sortDirection = "asc",
+        int page = 1,
+        string searchString = "")
+    {
+        return await LoadCards(
+            sortColumn,
+            sortDirection,
+            page,
+            searchString,
+            true
+        );
+    }
+
+    private async Task<IActionResult> LoadCards(
+    string sortColumn,
+    string sortDirection,
+    int page,
+    string searchString,
+    bool myCardsOnly)
+    {
+        // ==========================================
+        // LOAD CARDS AND FILTER BY USER
+        // ==========================================
+
+        var query = _context.Cards.AsQueryable();
+
+        if (myCardsOnly)
+        {
+            var userId = User.FindFirstValue(
+                ClaimTypes.NameIdentifier
+            );
+
+            if (!Guid.TryParse(userId, out Guid userGuid))
+            {
+                return Forbid();
+            }
+
+            query = query.Where(
+                c => c.UserAccountId == userGuid
+            );
+        }
+
+        var cards = await query.ToListAsync();
+
+        // ==========================================
+        // GET USERNAMES
+        // ==========================================
+
         var users = await _context.Users
             .Select(u => new
             {
@@ -61,6 +123,10 @@ public class CardsController : Controller
                 u => u.UserName ?? "Unknown User"
             );
 
+        // ==========================================
+        // GET CARD RARITIES
+        // ==========================================
+
         var rarities = await _context.CardRarities
             .ToListAsync();
 
@@ -69,6 +135,10 @@ public class CardsController : Controller
                 r => (int)r.RarityID,
                 r => r.RarityName
             );
+
+        // ==========================================
+        // GET CARD QUALITIES
+        // ==========================================
 
         var qualities = await _context.CardQualities
             .ToListAsync();
@@ -79,7 +149,66 @@ public class CardsController : Controller
                 q => q.QualityName
             );
 
-        // Sorting
+        // ==========================================
+        // SEARCH FILTERING
+        // ==========================================
+
+        searchString = searchString?.Trim() ?? "";
+
+        if (searchString.Length >= 3)
+        {
+            cards = cards.Where(c =>
+
+                userNames.GetValueOrDefault(
+                    c.UserAccountId, "Unknown User")
+                    .Contains(searchString,
+                        StringComparison.OrdinalIgnoreCase)
+
+                ||
+
+                rarityNames.GetValueOrDefault(
+                    c.CardRarityId, "Unknown Rarity")
+                    .Contains(searchString,
+                        StringComparison.OrdinalIgnoreCase)
+
+                ||
+
+                qualityNames.GetValueOrDefault(
+                    c.CardQualityId, "Unknown Quality")
+                    .Contains(searchString,
+                        StringComparison.OrdinalIgnoreCase)
+
+                ||
+
+                c.CardQuantity.ToString()
+                    .Contains(searchString,
+                        StringComparison.OrdinalIgnoreCase)
+
+                ||
+
+                c.YgoProId.ToString()
+                    .Contains(searchString,
+                        StringComparison.OrdinalIgnoreCase)
+
+                ||
+
+                c.ImageId.ToString()
+                    .Contains(searchString,
+                        StringComparison.OrdinalIgnoreCase)
+
+                ||
+
+                (c.SetCode ?? "")
+                    .Contains(searchString,
+                        StringComparison.OrdinalIgnoreCase)
+
+            ).ToList();
+        }
+
+        // ==========================================
+        // SORTING
+        // ==========================================
+
         sortDirection = sortDirection?.ToLower() == "desc"
             ? "desc"
             : "asc";
@@ -126,7 +255,10 @@ public class CardsController : Controller
                 userNames.GetValueOrDefault(c.UserAccountId, ""))
         };
 
-        // Pagination
+        // ==========================================
+        // PAGINATION
+        // ==========================================
+
         const int pageSize = 10;
 
         int totalItems = cards.Count;
@@ -135,15 +267,20 @@ public class CardsController : Controller
             totalItems / (double)pageSize
         );
 
-        page = Math.Max(1, Math.Min(page, Math.Max(1, totalPages)));
+        page = Math.Max(
+            1,
+            Math.Min(page, Math.Max(1, totalPages))
+        );
 
         var pagedCards = sortedCards
-    .OrderBy(c => 0)
-    .Skip((page - 1) * pageSize)
-    .Take(pageSize)
-    .ToList();
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToList();
 
-        // Pass values to view
+        // ==========================================
+        // PASS VALUES TO VIEW
+        // ==========================================
+
         ViewBag.UserNames = userNames;
         ViewBag.RarityNames = rarityNames;
         ViewBag.QualityNames = qualityNames;
@@ -151,12 +288,23 @@ public class CardsController : Controller
         ViewBag.CurrentSort = sortColumn;
         ViewBag.SortDirection = sortDirection;
 
+        ViewBag.SearchString = searchString;
+
         ViewBag.CurrentPage = page;
         ViewBag.TotalPages = totalPages;
         ViewBag.TotalItems = totalItems;
         ViewBag.PageSize = pageSize;
 
-        return View(pagedCards);
+        ViewBag.MyCardsOnly = myCardsOnly;
+
+        // ==========================================
+        // RETURN APPROPRIATE VIEW
+        // ==========================================
+
+        return View(
+            myCardsOnly ? "MyCards" : "Index",
+            pagedCards
+        );
     }
 
 
@@ -341,7 +489,6 @@ public class CardsController : Controller
         return View(card);
     }
 
-    // POST: CARDS/Delete/5
     [Authorize]
     [HttpPost]
     [ActionName("Delete")]
@@ -349,29 +496,35 @@ public class CardsController : Controller
     public async Task<IActionResult> DeleteConfirmed(Guid? cardentryid)
     {
         if (cardentryid == null)
+        {
             return NotFound();
+        }
 
         var card = await _context.Cards.FindAsync(cardentryid);
 
         if (card == null)
+        {
             return NotFound();
+        }
 
         var userGuid = card.UserAccountId;
 
         // Verify ownership before deleting
         if (!IsCardOwner(card))
+        {
             return Forbid();
+        }
 
         _context.Cards.Remove(card);
         await _context.SaveChangesAsync();
 
+        // Log successful deletion
         await _entryLogger.AddEntryAsync(
             userGuid,
-            "deleted a card : " + cardentryid
+            "Deleted a card : " + cardentryid
         );
 
-
-        return RedirectToAction(nameof(Index));
+        return RedirectToAction(nameof(MyCards));
     }
 
     private bool CardExists(System.Guid? cardentryid)

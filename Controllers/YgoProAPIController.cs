@@ -1,10 +1,11 @@
-﻿using _001241528_Mason_Tehrani_Capstone.Models;
-using Microsoft.AspNetCore.Http;
+﻿using _001241528_Mason_Tehrani_Capstone.Data;
+using _001241528_Mason_Tehrani_Capstone.HelperMethods;
+using _001241528_Mason_Tehrani_Capstone.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Text.Json;
-using System;
-using System.Net.Http;
-using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
+using System.Net.Http.Json;
+using System.Security.Claims;
 
 namespace _001241528_Mason_Tehrani_Capstone.Controllers
 {
@@ -13,12 +14,21 @@ namespace _001241528_Mason_Tehrani_Capstone.Controllers
     public class YgoProAPIController : ControllerBase
     {
         private readonly HttpClient _client;
-        string YgoProUrl = "https://db.ygoprodeck.com/api/v7/cardinfo.php";
-        public YgoProAPIController(HttpClient client)
+        private readonly ApplicationDbContext _context;
+        private readonly EntryLogger _entryLogger;
+
+        private const string YgoProUrl =
+            "https://db.ygoprodeck.com/api/v7/cardinfo.php";
+
+        public YgoProAPIController(
+            HttpClient client,
+            ApplicationDbContext context,
+            EntryLogger entryLogger)
         {
             _client = client;
+            _context = context;
+            _entryLogger = entryLogger;
         }
-
 
         [HttpGet("NameSearch/{name}")]
         public async Task<ActionResult<YgoCard>> GetCardByName(string name)
@@ -264,5 +274,280 @@ namespace _001241528_Mason_Tehrani_Capstone.Controllers
             return NotFound();
         }
 
+        [HttpPost("ImportCards")]
+        [Authorize(Roles = "Admin")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Import()
+        {
+            // Get logged-in user's ID
+            var userId = User.FindFirstValue(
+                ClaimTypes.NameIdentifier);
+
+            if (!Guid.TryParse(userId, out Guid userGuid))
+                return Forbid();
+
+            // Call the reusable import method
+            var result = await ImportCards();
+
+            // Log successful import
+            if (result.Result is OkObjectResult okResult &&
+                okResult.Value is CardImportResult importResult)
+            {
+                await _entryLogger.AddEntryAsync(
+                    userGuid,
+                    $"Imported {importResult.CardsAdded} new cards and " +
+                    $"{importResult.ImagesAdded} new card images from the API."
+                );
+            }
+
+            return result.Result ?? Ok(result.Value);
+        }
+
+        [NonAction]
+        public async Task<ActionResult<CardImportResult>> ImportCards()
+        {
+            using HttpResponseMessage response =
+                await _client.GetAsync(YgoProUrl);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var allCards = await response.Content
+                    .ReadFromJsonAsync<ValidYgoProResponse>();
+
+                if (allCards?.Data == null ||
+                    allCards.Data.Count == 0)
+                {
+                    return NotFound();
+                }
+
+                var cardList = allCards.Data;
+
+                // Get existing cards from the database
+                var existingCards = await _context.YgoProCards
+                    .AsNoTracking()
+                    .ToDictionaryAsync(card => card.Id);
+
+                // Get existing card and image ID combinations
+                var existingImages = (await _context.YgoProImages
+                    .Select(image => new
+                    {
+                        image.YgoCardId,
+                        image.ImageId
+                    })
+                    .ToListAsync())
+                    .Select(image => (image.YgoCardId, image.ImageId))
+                    .ToHashSet();
+
+                // Lists for new and updated database entries
+                var newCards = new List<YgoProCard>();
+                var updatedCards = new List<YgoProCard>();
+                var newImages = new List<YgoProImage>();
+
+                int cardsSkipped = 0;
+                int imagesSkipped = 0;
+
+                // Loop through all cards returned by the API
+                foreach (var card in cardList)
+                {
+                    // Get all unique set codes from the API
+                    var apiSets = card.card_sets?
+                        .Select(set => set.set_code)
+                        .Distinct()
+                        .ToList() ?? new List<string>();
+
+                    // Get all unique artwork IDs from the API
+                    var apiImages = card.card_images?
+                        .Select(image => image.id)
+                        .Distinct()
+                        .ToList() ?? new List<int>();
+
+                    // Check if the card already exists
+                    if (!existingCards.TryGetValue(
+                        card.Id, out var existingCard))
+                    {
+                        // Create a new card
+                        var newCard = new YgoProCard
+                        {
+                            Id = card.Id,
+                            Name = card.Name,
+                            Type = card.Type,
+                            HumanReadableType =
+                                card.HumanReadableType ?? card.Type,
+                            Desc = card.Desc,
+                            pend_desc = card.pend_desc,
+                            Atk = card.Atk,
+                            Def = card.Def,
+                            Level = card.Level,
+                            Linkval = card.Linkval,
+                            scale = card.scale,
+                            Race = card.Race,
+                            Attribute = card.Attribute,
+                            card_sets = apiSets,
+                            card_images = apiImages
+                        };
+
+                        newCards.Add(newCard);
+
+                        // Prevent duplicate cards during the import
+                        existingCards.Add(card.Id, newCard);
+                    }
+                    else
+                    {
+                        // Get the existing sets and artwork IDs
+                        var currentSets = existingCard.card_sets
+                            ?? new List<string>();
+
+                        var currentImages = existingCard.card_images
+                            ?? new List<int>();
+
+                        // Check if the card has received any new sets
+                        bool hasNewSets = apiSets
+                            .Except(currentSets)
+                            .Any();
+
+                        // Check if the card has received any new artwork
+                        bool hasNewImages = apiImages
+                            .Except(currentImages)
+                            .Any();
+
+                        if (hasNewSets || hasNewImages)
+                        {
+                            // Merge existing sets with new sets
+                            existingCard.card_sets = currentSets
+                                .Union(apiSets)
+                                .ToList();
+
+                            // Merge existing artwork with new artwork
+                            existingCard.card_images = currentImages
+                                .Union(apiImages)
+                                .ToList();
+
+                            // Only add existing database cards to update list
+                            if (!newCards.Contains(existingCard) &&
+                                !updatedCards.Contains(existingCard))
+                            {
+                                updatedCards.Add(existingCard);
+                            }
+                        }
+                        else
+                        {
+                            // No new sets or artwork were found
+                            cardsSkipped++;
+                        }
+                    }
+
+                    // Check images for both new and existing cards
+                    if (card.card_images == null)
+                        continue;
+
+                    foreach (var image in card.card_images)
+                    {
+                        var imageKey = (card.Id, image.id);
+
+                        // Check if the specific artwork already exists
+                        if (!existingImages.Contains(imageKey))
+                        {
+                            newImages.Add(new YgoProImage
+                            {
+                                CardImageId = Guid.NewGuid(),
+                                YgoCardId = card.Id,
+                                ImageId = image.id,
+                                ImageUrl = image.image_url,
+                                ImageUrlSmall = image.image_url_small,
+                                ImageUrlCropped = image.image_url_cropped
+                            });
+
+                            // Prevent duplicate artwork during the import
+                            existingImages.Add(imageKey);
+                        }
+                        else
+                        {
+                            imagesSkipped++;
+                        }
+                    }
+                }
+
+                // Begin database transaction
+                await using (
+                    var transaction =
+                        await _context.Database.BeginTransactionAsync())
+                {
+                    // Insert new cards in batches of 500
+                    foreach (var batch in newCards.Chunk(500))
+                    {
+                        _context.YgoProCards.AddRange(batch);
+
+                        await _context.SaveChangesAsync();
+
+                        _context.ChangeTracker.Clear();
+                    }
+
+                    // Update existing cards in batches of 500
+                    foreach (var batch in updatedCards.Chunk(500))
+                    {
+                        foreach (var card in batch)
+                        {
+                            _context.YgoProCards.Attach(card);
+
+                            // Only update the card sets
+                            _context.Entry(card)
+                                .Property(c => c.card_sets)
+                                .IsModified = true;
+
+                            // Only update the card artwork IDs
+                            _context.Entry(card)
+                                .Property(c => c.card_images)
+                                .IsModified = true;
+                        }
+
+                        await _context.SaveChangesAsync();
+
+                        _context.ChangeTracker.Clear();
+                    }
+
+                    // Insert new images in batches of 500
+                    foreach (var batch in newImages.Chunk(500))
+                    {
+                        _context.YgoProImages.AddRange(batch);
+
+                        await _context.SaveChangesAsync();
+
+                        _context.ChangeTracker.Clear();
+                    }
+
+                    // Commit all database changes
+                    await transaction.CommitAsync();
+                }
+
+                // Return import results
+                var importResult = new CardImportResult
+                {
+                    TotalCardsFromApi = cardList.Count,
+                    CardsAdded = newCards.Count,
+                    CardsUpdated = updatedCards.Count,
+                    CardsSkipped = cardsSkipped,
+                    ImagesAdded = newImages.Count,
+                    ImagesSkipped = imagesSkipped,
+                    Message = "Card and image import completed successfully."
+                };
+
+                return Ok(importResult);
+            }
+            else if (response.StatusCode ==
+                System.Net.HttpStatusCode.BadRequest)
+            {
+                var errorResponse =
+                    await response.Content.ReadAsStringAsync();
+
+                return BadRequest(errorResponse);
+            }
+
+            return StatusCode(502, "Failed to retrieve cards from the API.");
+        }
+
+
+
     }
 }
+
+

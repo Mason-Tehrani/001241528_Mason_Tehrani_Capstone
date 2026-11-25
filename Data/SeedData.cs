@@ -1,5 +1,6 @@
 ﻿using _001241528_Mason_Tehrani_Capstone.Controllers;
 using _001241528_Mason_Tehrani_Capstone.Models;
+using _001241528_Mason_Tehrani_Capstone.HelperMethods;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -43,40 +44,61 @@ namespace _001241528_Mason_Tehrani_Capstone.Data
             return 0;
         }
 
-        public static async Task<int> SeedRarityAndQuality(IServiceProvider serviceProvider)
+        public static async Task<int> SeedRarityAndQuality(
+     IServiceProvider serviceProvider)
         {
+            var context = serviceProvider
+                .GetRequiredService<ApplicationDbContext>();
+
+            var entryLogger = serviceProvider
+                .GetRequiredService<EntryLogger>();
+
             using var httpClient = new HttpClient();
-            var api = new YgoProAPIController(httpClient);
 
-            var context = serviceProvider.GetRequiredService<ApplicationDbContext>();
-            context.Database.Migrate();
+            httpClient.Timeout = TimeSpan.FromMinutes(5);
 
-            if (context.CardQualities.Count() > 0)
-                return 5;  // should log an error message here
+            var api = new YgoProAPIController(
+                httpClient,
+                context,
+                entryLogger
+            );
+
+            await context.Database.MigrateAsync();
+
+            int result;
 
             // Seed Card Qualities
-            int result = await SeedCardQualities(context);
-            if (result != 0)
-                return 6;
+            if (!await context.CardQualities.AnyAsync())
+            {
+                result = await SeedCardQualities(context);
 
-            if (context.CardRarities.Count() > 0)
-                return 7;  // should log an error message here
-
-
-            // Seed Card Rarities
-            result = await SeedCardRarities(context, api);
-            if (result != 0)
-                return 8;
-
-            if (context.Set.Count() > 0)
-                return 9;  // should log an error message here
-
+                if (result != 0)
+                    return 6;
+            }
 
             // Seed Card Rarities
-            result = await SeedSets(context, api);
-            if (result != 0)
-                return 10;
+            if (!await context.CardRarities.AnyAsync())
+            {
+                result = await SeedCardRarities(context, api);
 
+                if (result != 0)
+                    return 8;
+            }
+
+            // Seed Sets
+            if (!await context.Sets.AnyAsync())
+            {
+                result = await SeedSets(context, api);
+
+                if (result != 0)
+                    return 10;
+            }
+
+            // Seed Cards and Images
+            result = await SeedYgoProCards(context, api);
+
+            if (result != 0)
+                return 11;
 
             return 0;
         }
@@ -255,6 +277,38 @@ namespace _001241528_Mason_Tehrani_Capstone.Data
 
             return 0;
         }
+
+        private static async Task<int> SeedYgoProCards(
+    ApplicationDbContext context,
+    YgoProAPIController api)
+        {
+            // Check if both tables already contain records
+            if (await context.YgoProCards.AnyAsync() &&
+                await context.YgoProImages.AnyAsync())
+            {
+                return 0;
+            }
+
+            // Call existing API function
+            var result = await api.ImportCards();
+
+            // Extract the result from the controller response
+            if (result.Result is not OkObjectResult okResult ||
+                okResult.Value is not CardImportResult importResult)
+            {
+                return 1;
+            }
+
+            Console.WriteLine(
+                $"Seeded {importResult.CardsAdded} cards.");
+
+            Console.WriteLine(
+                $"Seeded {importResult.ImagesAdded} card images.");
+
+            return 0;
+        }
+
+
     }
 
 }

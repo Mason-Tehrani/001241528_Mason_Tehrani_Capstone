@@ -1,0 +1,57 @@
+@model _001241528_Mason_Tehrani_Capstone.Models.EntryLog
+
+@{
+    ViewData["Title"] = "Admin Entry Log Details";
+}
+
+<h1>Entry Log Details</h1>
+
+<div>
+    <h4>Entry Log</h4>
+    <hr />
+
+    <dl class="row">
+
+        <dt class="col-sm-2">
+            Entry Log ID
+        </dt>
+
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.EntryLogID)
+        </dd>
+
+        <dt class="col-sm-2">
+            User ID
+        </dt>
+
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.UserID)
+        </dd>
+
+        <dt class="col-sm-2">
+            Entry Date
+        </dt>
+
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.EntryDate)
+        </dd>
+
+        <dt class="col-sm-2">
+            Description
+        </dt>
+
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.description)
+        </dd>
+
+    </dl>
+
+</div>
+
+<div>
+    <a asp-controller="EntryLogs"
+       asp-action="AdminEntryLogs"
+       class="btn btn-secondary">
+        Back to Entry Logs
+    </a>
+</div>

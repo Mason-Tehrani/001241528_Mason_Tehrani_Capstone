@@ -1,7 +1,8 @@
 using _001241528_Mason_Tehrani_Capstone.Data;
+using _001241528_Mason_Tehrani_Capstone.Helper_Methods;
+using _001241528_Mason_Tehrani_Capstone.HelperMethods;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using _001241528_Mason_Tehrani_Capstone.HelperMethods;
 
 namespace _001241528_Mason_Tehrani_Capstone
 {
@@ -27,6 +28,7 @@ namespace _001241528_Mason_Tehrani_Capstone
 
             //allow me to use the folderi made more misc methods
             builder.Services.AddScoped<EntryLogger>();
+            builder.Services.AddScoped<ErrorLogger>();
 
             var app = builder.Build();
 
@@ -54,6 +56,9 @@ namespace _001241528_Mason_Tehrani_Capstone
 
             app.UseRouting();
 
+            app.UseMiddleware<ErrorLoggingMiddleware>();
+
+            app.UseAuthentication();
             app.UseAuthorization();
 
             app.MapControllerRoute(

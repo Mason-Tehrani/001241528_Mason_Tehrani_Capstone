@@ -1,3 +1,4 @@
+
 @model _001241528_Mason_Tehrani_Capstone.Models.Card
 
 @{
@@ -7,19 +8,62 @@
 <h1>Edit Card</h1>
 <hr />
 
-<div class="row">
-    <div class="col-md-4">
+<style>
+    .card-search-results {
+        max-height: 250px;
+        overflow-y: auto;
+        width: 100%;
+        z-index: 1000;
+    }
 
-        <form asp-action="Edit"
-              asp-route-cardentryid="@Model.CardEntryId"
-              method="post">
+    .card-image-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
 
-            <input type="hidden" asp-for="CardEntryId" />
+    .card-image-option {
+        width: 150px;
+        padding: 5px;
+        background-color: transparent;
+        border: 3px solid transparent;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: border-color 0.2s;
+    }
 
-            <div asp-validation-summary="ModelOnly"
-                 class="text-danger"></div>
+    .card-image-option:hover {
+        border-color: #adb5bd;
+    }
 
-            <!-- Card Rarity Dropdown -->
+    .card-image-option.selected {
+        border-color: #0d6efd;
+        box-shadow: 0 0 8px rgba(13, 110, 253, 0.5);
+    }
+
+    .card-image-option img {
+        width: 100%;
+        display: block;
+        border-radius: 4px;
+    }
+</style>
+
+<form asp-action="Edit"
+      asp-route-cardentryid="@Model.CardEntryId"
+      method="post"
+      id="editCardForm">
+
+    <input type="hidden" asp-for="CardEntryId" />
+
+    <div asp-validation-summary="ModelOnly"
+         class="text-danger"></div>
+
+    <div class="row">
+
+        <!-- LEFT SIDE: CARD INPUTS -->
+        <div class="col-md-4">
+
+            <!-- Card Rarity -->
             <div class="form-group">
                 <label asp-for="CardRarityId"
                        class="control-label">Card Rarity</label>
@@ -34,7 +78,7 @@
                       class="text-danger"></span>
             </div>
 
-            <!-- Card Quality Dropdown -->
+            <!-- Card Quality -->
             <div class="form-group">
                 <label asp-for="CardQualityId"
                        class="control-label">Card Quality</label>
@@ -63,52 +107,95 @@
                       class="text-danger"></span>
             </div>
 
-            <!-- YgoPro ID -->
-            <div class="form-group">
-                <label asp-for="YgoProId"
-                       class="control-label"></label>
+            <!-- Card Name Search -->
+            <div class="form-group mt-3 position-relative">
 
-                <input asp-for="YgoProId"
-                       class="form-control" />
+                <label for="cardNameSearch"
+                       class="control-label">
+                    Card Name
+                </label>
+
+                <input type="text"
+                       id="cardNameSearch"
+                       class="form-control"
+                       placeholder="Enter at least 3 characters"
+                       autocomplete="off" />
+
+                <!-- Search Results -->
+                <div id="cardSearchResults"
+                     class="list-group position-absolute card-search-results">
+                </div>
+
+                <small id="searchMessage"
+                       class="text-muted"></small>
+
+                <!-- Actual YgoProId -->
+                <input asp-for="YgoProId" type="hidden" />
 
                 <span asp-validation-for="YgoProId"
                       class="text-danger"></span>
             </div>
 
-            <!-- Image ID -->
-            <div class="form-group">
-                <label asp-for="ImageId"
-                       class="control-label"></label>
-
-                <input asp-for="ImageId"
-                       class="form-control" />
-
-                <span asp-validation-for="ImageId"
-                      class="text-danger"></span>
-            </div>
-
             <!-- Set Code -->
-            <div class="form-group">
-                <label asp-for="SetCode"
-                       class="control-label"></label>
+            <div class="form-group mt-3">
 
-                <input asp-for="SetCode"
-                       class="form-control" />
+                <label asp-for="SetCode"
+                       class="control-label">
+                    Set Code
+                </label>
+
+                <select asp-for="SetCode"
+                        class="form-control"
+                        data-original-set="@Model.SetCode"
+                        disabled>
+
+                    <option value="">
+                        Loading sets...
+                    </option>
+
+                </select>
 
                 <span asp-validation-for="SetCode"
                       class="text-danger"></span>
             </div>
 
+            <!-- Actual ImageId -->
+            <input asp-for="ImageId" type="hidden" />
+
+            <span asp-validation-for="ImageId"
+                  class="text-danger"></span>
+
             <!-- Save Button -->
             <div class="form-group mt-3">
+
                 <input type="submit"
+                       id="saveButton"
                        value="Save"
-                       class="btn btn-primary" />
+                       class="btn btn-primary"
+                       disabled />
+
             </div>
 
-        </form>
+        </div>
+
+        <!-- RIGHT SIDE: CARD IMAGES -->
+        <div class="col-md-8">
+
+            <h4>Select Card Image</h4>
+
+            <p id="imageMessage" class="text-muted">
+                Loading card images...
+            </p>
+
+            <div id="cardImages"
+                 class="card-image-container">
+            </div>
+
+        </div>
+
     </div>
-</div>
+
+</form>
 
 <div class="mt-3">
     <a asp-action="Index">Back to List</a>
@@ -118,4 +205,603 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+
+    <script>
+
+        // ==========================================
+        // GET HTML ELEMENTS
+        // ==========================================
+
+        const cardNameSearch =
+            document.getElementById("cardNameSearch");
+
+        const cardSearchResults =
+            document.getElementById("cardSearchResults");
+
+        const searchMessage =
+            document.getElementById("searchMessage");
+
+        const ygoProIdInput =
+            document.getElementById("YgoProId");
+
+        const imageIdInput =
+            document.getElementById("ImageId");
+
+        const setCodeSelect =
+            document.getElementById("SetCode");
+
+        const cardImages =
+            document.getElementById("cardImages");
+
+        const imageMessage =
+            document.getElementById("imageMessage");
+
+        const saveButton =
+            document.getElementById("saveButton");
+
+        const editCardForm =
+            document.getElementById("editCardForm");
+
+
+        // ==========================================
+        // STORE ORIGINAL CARD VALUES
+        // ==========================================
+
+        const originalYgoProId =
+            Number(ygoProIdInput.value);
+
+        const originalImageId =
+            Number(imageIdInput.value);
+
+        const originalSetCode =
+            setCodeSelect.dataset.originalSet;
+
+        let searchTimeout;
+        let requestVersion = 0;
+
+
+        // ==========================================
+        // LOAD EXISTING CARD ON PAGE LOAD
+        // ==========================================
+
+        async function loadExistingCard() {
+
+            const currentVersion = ++requestVersion;
+
+            searchMessage.textContent =
+                "Loading existing card...";
+
+            cardNameSearch.disabled = true;
+
+            try {
+
+                const response = await fetch(
+                    `/api/CardsAPI/GetCardById/${originalYgoProId}`
+                );
+
+                if (!response.ok) {
+                    throw new Error("Failed to retrieve card.");
+                }
+
+                const card = await response.json();
+
+                // Select the original card, set and image
+                await selectCard(
+                    card,
+                    originalSetCode,
+                    originalImageId
+                );
+
+            } catch (error) {
+
+                if (currentVersion !== requestVersion) {
+                    return;
+                }
+
+                resetCardSelection();
+
+                searchMessage.textContent =
+                    "Unable to load existing card. Please search for a card.";
+
+            } finally {
+
+                cardNameSearch.disabled = false;
+            }
+        }
+
+
+        // ==========================================
+        // SEARCH CARDS WHEN USER TYPES
+        // ==========================================
+
+        cardNameSearch.addEventListener("input", function () {
+
+            clearTimeout(searchTimeout);
+
+            const currentVersion = ++requestVersion;
+
+            const searchString = cardNameSearch.value.trim();
+
+            cardSearchResults.innerHTML = "";
+            searchMessage.textContent = "";
+
+            resetCardSelection();
+
+            if (searchString.length < 3) {
+                return;
+            }
+
+            // Wait until user stops typing for 300ms
+            searchTimeout = setTimeout(function () {
+
+                searchCards(searchString, currentVersion);
+
+            }, 300);
+        });
+
+
+        // ==========================================
+        // CALL SEARCH CARDS API
+        // ==========================================
+
+        async function searchCards(searchString, version) {
+
+            searchMessage.textContent = "Searching...";
+
+            try {
+
+                const response = await fetch(
+                    `/api/CardsAPI/SearchCards?searchString=${encodeURIComponent(searchString)}`
+                );
+
+                if (!response.ok) {
+                    throw new Error("Failed to retrieve cards.");
+                }
+
+                const cards = await response.json();
+
+                // Ignore outdated search requests
+                if (version !== requestVersion) {
+                    return;
+                }
+
+                cardSearchResults.innerHTML = "";
+
+                if (cards.length === 0) {
+
+                    searchMessage.textContent =
+                        "No matching cards found.";
+
+                    return;
+                }
+
+                searchMessage.textContent =
+                    `${cards.length} matching cards found.`;
+
+                cards.forEach(card => {
+
+                    const button =
+                        document.createElement("button");
+
+                    button.type = "button";
+
+                    button.className =
+                        "list-group-item list-group-item-action";
+
+                    button.textContent = card.name;
+
+                    button.addEventListener("click", function () {
+
+                        selectCard(card);
+
+                    });
+
+                    cardSearchResults.appendChild(button);
+                });
+
+            } catch (error) {
+
+                if (version !== requestVersion) {
+                    return;
+                }
+
+                searchMessage.textContent =
+                    "Unable to retrieve cards.";
+            }
+        }
+
+
+        // ==========================================
+        // SELECT A CARD
+        // ==========================================
+
+        async function selectCard(
+            card,
+            selectedSetCode = "",
+            selectedImageId = null
+        ) {
+
+            clearTimeout(searchTimeout);
+
+            const currentVersion = ++requestVersion;
+
+            resetCardSelection();
+
+            // Display selected card name
+            cardNameSearch.value = card.name;
+
+            // Store actual YgoProId
+            ygoProIdInput.value = card.id;
+
+            cardSearchResults.innerHTML = "";
+
+            searchMessage.textContent = "Card selected.";
+
+            // Load sets and images simultaneously
+            await Promise.all([
+
+                getCardSets(
+                    card.card_sets ?? [],
+                    currentVersion,
+                    selectedSetCode
+                ),
+
+                getCardImages(
+                    card.id,
+                    currentVersion,
+                    selectedImageId
+                )
+
+            ]);
+
+            if (currentVersion === requestVersion) {
+                updateSaveButton();
+            }
+        }
+
+
+        // ==========================================
+        // CALL GET CARD SETS API
+        // ==========================================
+
+        async function getCardSets(
+            setCodes,
+            version,
+            selectedSetCode = ""
+        ) {
+
+            setCodeSelect.disabled = true;
+
+            setCodeSelect.innerHTML =
+                '<option value="">Loading sets...</option>';
+
+            if (setCodes.length === 0) {
+
+                setCodeSelect.innerHTML =
+                    '<option value="">No sets available</option>';
+
+                return;
+            }
+
+            try {
+
+                const response = await fetch(
+                    "/api/CardsAPI/GetCardSets",
+                    {
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+
+                        body: JSON.stringify(setCodes)
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error("Failed to retrieve sets.");
+                }
+
+                const sets = await response.json();
+
+                if (version !== requestVersion) {
+                    return;
+                }
+
+                setCodeSelect.innerHTML =
+                    '<option value="">Select Set</option>';
+
+                if (sets.length === 0) {
+
+                    setCodeSelect.innerHTML =
+                        '<option value="">No sets found</option>';
+
+                    return;
+                }
+
+                sets.forEach(set => {
+
+                    const option =
+                        document.createElement("option");
+
+                    option.value = set.setCode;
+
+                    option.textContent =
+                        `${set.setName} (${set.setCode})`;
+
+                    setCodeSelect.appendChild(option);
+                });
+
+                // Preselect existing set when editing
+                if (selectedSetCode) {
+
+                    const existingOption =
+                        Array.from(setCodeSelect.options)
+                            .find(option =>
+                                option.value === selectedSetCode
+                            );
+
+                    if (existingOption) {
+
+                        setCodeSelect.value =
+                            selectedSetCode;
+                    }
+                }
+
+                setCodeSelect.disabled = false;
+
+                updateSaveButton();
+
+            } catch (error) {
+
+                if (version !== requestVersion) {
+                    return;
+                }
+
+                setCodeSelect.innerHTML =
+                    '<option value="">Unable to retrieve sets</option>';
+            }
+        }
+
+
+        // ==========================================
+        // CALL GET CARD IMAGES API
+        // ==========================================
+
+        async function getCardImages(
+            ygoCardId,
+            version,
+            selectedImageId = null
+        ) {
+
+            cardImages.innerHTML = "";
+
+            imageMessage.textContent =
+                "Loading card images...";
+
+            try {
+
+                const response = await fetch(
+                    `/api/CardsAPI/GetCardImages/${ygoCardId}`
+                );
+
+                if (!response.ok) {
+                    throw new Error("Failed to retrieve images.");
+                }
+
+                const images = await response.json();
+
+                if (version !== requestVersion) {
+                    return;
+                }
+
+                if (images.length === 0) {
+
+                    imageMessage.textContent =
+                        "No images available for this card.";
+
+                    return;
+                }
+
+                imageMessage.textContent =
+                    "Click an image to select it.";
+
+                images.forEach(image => {
+
+                    const imageOption =
+                        document.createElement("button");
+
+                    imageOption.type = "button";
+
+                    imageOption.className =
+                        "card-image-option";
+
+                    imageOption.setAttribute(
+                        "aria-label",
+                        `Select image ${image.imageId}`
+                    );
+
+                    imageOption.setAttribute(
+                        "aria-pressed",
+                        "false"
+                    );
+
+                    const img =
+                        document.createElement("img");
+
+                    img.src = image.imageUrlSmall;
+
+                    img.alt = `Card Image ${image.imageId}`;
+
+                    imageOption.appendChild(img);
+
+                    imageOption.addEventListener("click", function () {
+
+                        selectImage(
+                            image.imageId,
+                            imageOption
+                        );
+
+                    });
+
+                    cardImages.appendChild(imageOption);
+
+                    // Automatically highlight existing image
+                    if (
+                        selectedImageId !== null &&
+                        Number(image.imageId) ===
+                        Number(selectedImageId)
+                    ) {
+
+                        selectImage(
+                            image.imageId,
+                            imageOption
+                        );
+                    }
+                });
+
+            } catch (error) {
+
+                if (version !== requestVersion) {
+                    return;
+                }
+
+                imageMessage.textContent =
+                    "Unable to retrieve card images.";
+            }
+        }
+
+
+        // ==========================================
+        // SELECT A CARD IMAGE
+        // ==========================================
+
+        function selectImage(imageId, selectedElement) {
+
+            // Remove highlighting from all images
+            document.querySelectorAll(".card-image-option")
+                .forEach(element => {
+
+                    element.classList.remove("selected");
+
+                    element.setAttribute(
+                        "aria-pressed",
+                        "false"
+                    );
+                });
+
+            // Highlight selected image
+            selectedElement.classList.add("selected");
+
+            selectedElement.setAttribute(
+                "aria-pressed",
+                "true"
+            );
+
+            // Store actual ImageId
+            imageIdInput.value = imageId;
+
+            imageMessage.textContent =
+                `Image selected: ${imageId}`;
+
+            updateSaveButton();
+        }
+
+
+        // ==========================================
+        // RESET CARD SELECTION
+        // ==========================================
+
+        function resetCardSelection() {
+
+            ygoProIdInput.value = "";
+            imageIdInput.value = "";
+
+            setCodeSelect.innerHTML =
+                '<option value="">Select a card first</option>';
+
+            setCodeSelect.disabled = true;
+
+            cardImages.innerHTML = "";
+
+            imageMessage.textContent =
+                "Select a card to display available images.";
+
+            updateSaveButton();
+        }
+
+
+        // ==========================================
+        // ENABLE OR DISABLE SAVE BUTTON
+        // ==========================================
+
+        function updateSaveButton() {
+
+            const hasCard =
+                Number(ygoProIdInput.value) > 0;
+
+            const hasImage =
+                Number(imageIdInput.value) > 0;
+
+            const hasSet =
+                !setCodeSelect.disabled &&
+                setCodeSelect.value !== "";
+
+            saveButton.disabled =
+                !(hasCard && hasImage && hasSet);
+        }
+
+
+        // ==========================================
+        // SET CODE SELECTION
+        // ==========================================
+
+        setCodeSelect.addEventListener(
+            "change",
+            updateSaveButton
+        );
+
+
+        // ==========================================
+        // CLOSE SEARCH RESULTS WHEN CLICKING OUTSIDE
+        // ==========================================
+
+        document.addEventListener("click", function (event) {
+
+            if (
+                !cardSearchResults.contains(event.target) &&
+                event.target !== cardNameSearch
+            ) {
+
+                cardSearchResults.innerHTML = "";
+            }
+        });
+
+
+        // ==========================================
+        // VALIDATE BEFORE SUBMISSION
+        // ==========================================
+
+        editCardForm.addEventListener("submit", function (event) {
+
+            updateSaveButton();
+
+            if (saveButton.disabled) {
+
+                event.preventDefault();
+
+                alert(
+                    "Please select a card, set and image."
+                );
+            }
+        });
+
+
+        // ==========================================
+        // INITIALIZE EDIT FORM
+        // ==========================================
+
+        loadExistingCard();
+
+    </script>
 }

@@ -127,7 +127,11 @@ public class SetsController : Controller
             return Forbid();
 
         // Call API
-        var api = new YgoProAPIController(_httpClient);
+        var api = new YgoProAPIController(
+                _httpClient,
+                _context,
+                _entryLogger
+            );
         var result = await api.SetList();
 
         // Validate API response

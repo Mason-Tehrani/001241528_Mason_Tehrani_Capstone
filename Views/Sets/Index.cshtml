@@ -34,22 +34,7 @@
 
 <h1>Set List</h1>
 
-@* Only admins can see the Import button *@
-@if (User.Identity?.IsAuthenticated == true &&
-     User.IsInRole("Admin"))
-{
-    <form asp-controller="Sets"
-          asp-action="Import"
-          method="post"
-          class="mb-3">
 
-        @Html.AntiForgeryToken()
-
-        <button type="submit" class="btn btn-primary">
-            Import new sets from API
-        </button>
-    </form>
-}
 
 @* Search form *@
 <form asp-controller="Sets"

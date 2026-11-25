@@ -1,0 +1,836 @@
+﻿@model IEnumerable<_001241528_Mason_Tehrani_Capstone.Models.UserAdminViewModel>
+@using System.Security.Claims
+
+@{
+    ViewData["Title"] = "User Administration";
+
+    string currentSort = ViewBag.CurrentSort ?? "UserName";
+    string sortDirection = ViewBag.SortDirection ?? "asc";
+    string searchString = ViewBag.SearchString ?? "";
+
+    int currentPage = ViewBag.CurrentPage ?? 1;
+    int totalPages = ViewBag.TotalPages ?? 0;
+    int totalItems = ViewBag.TotalItems ?? 0;
+    int pageSize = ViewBag.PageSize ?? 10;
+
+    string? currentUserId =
+        User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+    string[] columns = {
+        "Id",
+        "UserName",
+        "Email",
+        "TwoFactorEnabled",
+        "LockoutEnabled",
+        "CreationDate",
+        "LastUpdateDate",
+        "RoleName"
+    };
+
+    string[] headers = {
+        "User ID",
+        "Username",
+        "Email",
+        "Two-Factor Enabled",
+        "Lockout Enabled",
+        "Creation Date",
+        "Last Update Date",
+        "Role"
+    };
+}
+
+<style>
+    .user-admin-table {
+        vertical-align: middle;
+        font-size: 0.9rem;
+    }
+
+    .user-admin-table th {
+        white-space: nowrap;
+    }
+
+    .user-id-column {
+        min-width: 180px;
+        max-width: 220px;
+        overflow-wrap: anywhere;
+    }
+
+    .user-date-column {
+        min-width: 125px;
+        white-space: nowrap;
+    }
+
+    .admin-role-switch {
+        width: 2.75rem !important;
+        height: 1.4rem;
+        cursor: pointer;
+    }
+
+    .admin-role-switch:disabled {
+        cursor: not-allowed;
+    }
+
+    .user-action-column {
+        min-width: 135px;
+    }
+</style>
+
+<h1>User Administration</h1>
+
+<p class="text-muted">
+    View registered users and manage their assigned roles.
+</p>
+
+<hr />
+
+<!-- ========================================== -->
+<!-- SEARCH FORM -->
+<!-- ========================================== -->
+
+<form asp-controller="AdminManagement"
+      asp-action="UserAdmin"
+      method="get"
+      class="mb-3">
+
+    <input type="hidden"
+           name="sortColumn"
+           value="@currentSort" />
+
+    <input type="hidden"
+           name="sortDirection"
+           value="@sortDirection" />
+
+    <input type="hidden"
+           name="page"
+           value="1" />
+
+    <div class="input-group">
+
+        <input type="search"
+               name="searchString"
+               value="@searchString"
+               minlength="3"
+               class="form-control"
+               placeholder="Search users (minimum 3 characters)"
+               aria-label="Search users" />
+
+        <button type="submit"
+                class="btn btn-primary">
+            Search
+        </button>
+
+        <a asp-controller="AdminManagement"
+           asp-action="UserAdmin"
+           asp-route-sortColumn="@currentSort"
+           asp-route-sortDirection="@sortDirection"
+           class="btn btn-outline-secondary">
+            Clear
+        </a>
+
+    </div>
+
+    <small class="text-muted">
+        Search by user ID, username, email, role or account information.
+    </small>
+
+</form>
+
+<!-- ========================================== -->
+<!-- ANTI-FORGERY TOKEN -->
+<!-- ========================================== -->
+
+<form id="roleUpdateForm"
+      asp-controller="AdminManagement"
+      asp-action="UpdateUserRole"
+      method="post"
+      class="d-none">
+
+    @Html.AntiForgeryToken()
+
+</form>
+
+<!-- ========================================== -->
+<!-- SUCCESS / ERROR MESSAGE -->
+<!-- ========================================== -->
+
+<div id="roleUpdateResult"
+     class="alert d-none"
+     role="status"
+     aria-live="polite">
+
+    <div class="d-flex justify-content-between align-items-center">
+
+        <span id="roleUpdateMessage"></span>
+
+        <button type="button"
+                class="btn-close"
+                id="closeRoleMessage"
+                aria-label="Close">
+        </button>
+
+    </div>
+
+</div>
+
+<!-- ========================================== -->
+<!-- USER TABLE -->
+<!-- ========================================== -->
+
+<div class="table-responsive">
+
+    <table class="table table-striped table-hover user-admin-table">
+
+        <thead>
+
+            <tr>
+
+                @for (int i = 0; i < columns.Length; i++)
+                {
+                    string column = columns[i];
+
+                    string nextDirection =
+                        currentSort == column &&
+                        sortDirection == "asc"
+                            ? "desc"
+                            : "asc";
+
+                    <th>
+
+                        <a asp-controller="AdminManagement"
+                           asp-action="UserAdmin"
+                           asp-route-sortColumn="@column"
+                           asp-route-sortDirection="@nextDirection"
+                           asp-route-searchString="@searchString"
+                           asp-route-page="1"
+                           class="text-decoration-none text-dark">
+
+                            @headers[i]
+
+                            @if (currentSort == column)
+                            {
+                                if (sortDirection == "asc")
+                                {
+                                    <span>▲</span>
+                                }
+                                else
+                                {
+                                    <span>▼</span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="text-muted">↕</span>
+                            }
+
+                        </a>
+
+                    </th>
+                }
+
+                <th>Other Actions</th>
+
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            @foreach (var item in Model)
+            {
+                bool isCurrentUser = string.Equals(
+                    item.Id,
+                    currentUserId,
+                    StringComparison.OrdinalIgnoreCase
+                );
+
+                <tr>
+
+                    <!-- USER ID -->
+
+                    <td class="user-id-column">
+
+                        <small>@item.Id</small>
+
+                    </td>
+
+                    <!-- USERNAME -->
+
+                    <td>
+
+                        @item.UserName
+
+                        @if (isCurrentUser)
+                        {
+                            <span class="badge bg-secondary">
+                                You
+                            </span>
+                        }
+
+                    </td>
+
+                    <!-- EMAIL -->
+
+                    <td>
+                        @item.Email
+                    </td>
+
+                    <!-- TWO-FACTOR AUTHENTICATION -->
+
+                    <td>
+
+                        @if (item.TwoFactorEnabled)
+                        {
+                            <span class="badge bg-success">
+                                Enabled
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">
+                                Disabled
+                            </span>
+                        }
+
+                    </td>
+
+                    <!-- LOCKOUT ENABLED -->
+
+                    <td>
+
+                        @if (item.LockoutEnabled)
+                        {
+                            <span class="badge bg-success">
+                                Enabled
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">
+                                Disabled
+                            </span>
+                        }
+
+                    </td>
+
+                    <!-- CREATION DATE -->
+
+                    <td class="user-date-column">
+
+                        @(item.CreationDate?.ToString(
+                            "yyyy-MM-dd HH:mm") ?? "N/A")
+
+                    </td>
+
+                    <!-- LAST UPDATE DATE -->
+
+                    <td class="user-date-column">
+
+                        @(item.LastUpdateDate?.ToString(
+                            "yyyy-MM-dd HH:mm") ?? "N/A")
+
+                    </td>
+
+                    <!-- CURRENT ROLE -->
+
+                    <td>
+
+                        <span class="role-badge badge
+                            @(item.IsAdmin
+                                ? "bg-primary"
+                                : "bg-secondary")">
+
+                            @(string.IsNullOrWhiteSpace(item.RoleName)
+                                ? "No Role"
+                                : item.RoleName)
+
+                        </span>
+
+                    </td>
+
+                    <!-- ADMIN ROLE TOGGLE -->
+
+                    <td class="user-action-column">
+
+                        <div class="form-check form-switch">
+
+                            <input type="checkbox"
+                                   role="switch"
+                                   class="form-check-input admin-role-switch"
+                                   id="roleSwitch_@item.Id"
+                                   data-user-id="@item.Id"
+                                   data-user-name="@item.UserName"
+                                   checked="@item.IsAdmin"
+                                   disabled="@isCurrentUser" />
+
+                            <label class="form-check-label"
+                                   for="roleSwitch_@item.Id">
+
+                                Admin
+
+                            </label>
+
+                        </div>
+
+                        @if (isCurrentUser)
+                        {
+                            <small class="text-muted">
+                                Current account
+                            </small>
+                        }
+
+                    </td>
+
+                </tr>
+            }
+
+        </tbody>
+
+    </table>
+
+</div>
+
+@if (!Model.Any())
+{
+    <p class="text-muted">
+        No users found.
+    </p>
+}
+
+<!-- ========================================== -->
+<!-- PAGINATION -->
+<!-- ========================================== -->
+
+@{
+    int firstItem = totalItems == 0
+        ? 0
+        : ((currentPage - 1) * pageSize) + 1;
+
+    int lastItem = Math.Min(
+        currentPage * pageSize,
+        totalItems
+    );
+
+    int startPage = Math.Max(1, currentPage - 2);
+
+    int endPage = Math.Min(
+        totalPages,
+        currentPage + 2
+    );
+}
+
+<p class="text-muted">
+
+    Showing @firstItem–@lastItem of @totalItems users
+
+</p>
+
+@if (totalPages > 1)
+{
+    <nav aria-label="User pagination">
+
+        <ul class="pagination justify-content-center">
+
+            <!-- FIRST PAGE -->
+
+            <li class="page-item
+                @(currentPage == 1 ? "disabled" : "")">
+
+                @if (currentPage == 1)
+                {
+                    <span class="page-link">First</span>
+                }
+                else
+                {
+                    <a class="page-link"
+                       asp-controller="AdminManagement"
+                       asp-action="UserAdmin"
+                       asp-route-page="1"
+                       asp-route-sortColumn="@currentSort"
+                       asp-route-sortDirection="@sortDirection"
+                       asp-route-searchString="@searchString">
+
+                        First
+
+                    </a>
+                }
+
+            </li>
+
+            <!-- PREVIOUS PAGE -->
+
+            <li class="page-item
+                @(currentPage == 1 ? "disabled" : "")">
+
+                @if (currentPage == 1)
+                {
+                    <span class="page-link">Previous</span>
+                }
+                else
+                {
+                    <a class="page-link"
+                       asp-controller="AdminManagement"
+                       asp-action="UserAdmin"
+                       asp-route-page="@(currentPage - 1)"
+                       asp-route-sortColumn="@currentSort"
+                       asp-route-sortDirection="@sortDirection"
+                       asp-route-searchString="@searchString">
+
+                        Previous
+
+                    </a>
+                }
+
+            </li>
+
+            <!-- NUMBERED PAGES -->
+
+            @for (int i = startPage; i <= endPage; i++)
+            {
+                <li class="page-item
+                    @(i == currentPage ? "active" : "")">
+
+                    @if (i == currentPage)
+                    {
+                        <span class="page-link"
+                              aria-current="page">
+
+                            @i
+
+                        </span>
+                    }
+                    else
+                    {
+                        <a class="page-link"
+                           asp-controller="AdminManagement"
+                           asp-action="UserAdmin"
+                           asp-route-page="@i"
+                           asp-route-sortColumn="@currentSort"
+                           asp-route-sortDirection="@sortDirection"
+                           asp-route-searchString="@searchString">
+
+                            @i
+
+                        </a>
+                    }
+
+                </li>
+            }
+
+            <!-- NEXT PAGE -->
+
+            <li class="page-item
+                @(currentPage == totalPages ? "disabled" : "")">
+
+                @if (currentPage == totalPages)
+                {
+                    <span class="page-link">Next</span>
+                }
+                else
+                {
+                    <a class="page-link"
+                       asp-controller="AdminManagement"
+                       asp-action="UserAdmin"
+                       asp-route-page="@(currentPage + 1)"
+                       asp-route-sortColumn="@currentSort"
+                       asp-route-sortDirection="@sortDirection"
+                       asp-route-searchString="@searchString">
+
+                        Next
+
+                    </a>
+                }
+
+            </li>
+
+            <!-- LAST PAGE -->
+
+            <li class="page-item
+                @(currentPage == totalPages ? "disabled" : "")">
+
+                @if (currentPage == totalPages)
+                {
+                    <span class="page-link">Last</span>
+                }
+                else
+                {
+                    <a class="page-link"
+                       asp-controller="AdminManagement"
+                       asp-action="UserAdmin"
+                       asp-route-page="@totalPages"
+                       asp-route-sortColumn="@currentSort"
+                       asp-route-sortDirection="@sortDirection"
+                       asp-route-searchString="@searchString">
+
+                        Last
+
+                    </a>
+                }
+
+            </li>
+
+        </ul>
+
+    </nav>
+
+    <p class="text-center text-muted">
+
+        Page @currentPage of @totalPages
+
+    </p>
+}
+
+<!-- ========================================== -->
+<!-- BACK BUTTON -->
+<!-- ========================================== -->
+
+<div class="mt-3">
+
+    <a href="/admin-management-nav"
+       class="btn btn-secondary">
+
+        Back to Admin Management
+
+    </a>
+
+</div>
+
+<!-- ========================================== -->
+<!-- ROLE TOGGLE JAVASCRIPT -->
+<!-- ========================================== -->
+
+<script>
+
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const switches =
+            document.querySelectorAll(".admin-role-switch");
+
+        const roleUpdateForm =
+            document.getElementById("roleUpdateForm");
+
+        const resultContainer =
+            document.getElementById("roleUpdateResult");
+
+        const resultMessage =
+            document.getElementById("roleUpdateMessage");
+
+        const closeButton =
+            document.getElementById("closeRoleMessage");
+
+        // ==========================================
+        // DISPLAY SUCCESS OR ERROR
+        // ==========================================
+
+        function showMessage(success, message) {
+
+            resultContainer.classList.remove(
+                "d-none",
+                "alert-success",
+                "alert-danger"
+            );
+
+            resultContainer.classList.add(
+                success
+                    ? "alert-success"
+                    : "alert-danger"
+            );
+
+            resultMessage.textContent = message;
+        }
+
+        // ==========================================
+        // HANDLE ROLE TOGGLE
+        // ==========================================
+
+        switches.forEach(function (toggle) {
+
+            toggle.addEventListener("change", async function () {
+
+                const userId = toggle.dataset.userId;
+
+                const userName = toggle.dataset.userName;
+
+                const newAdminStatus = toggle.checked;
+
+                const previousAdminStatus = !newAdminStatus;
+
+                const newRole = newAdminStatus
+                    ? "Admin"
+                    : "Collector";
+
+                // ==========================================
+                // CONFIRM ROLE CHANGE
+                // ==========================================
+
+                const confirmed = confirm(
+                    `Are you sure you want to change ` +
+                    `${userName}'s role to ${newRole}?`
+                );
+
+                if (!confirmed) {
+
+                    toggle.checked = previousAdminStatus;
+
+                    return;
+                }
+
+                // Disable toggle while request is processing
+                toggle.disabled = true;
+
+                // ==========================================
+                // CREATE POST REQUEST DATA
+                // ==========================================
+
+                const formData = new FormData(roleUpdateForm);
+
+                formData.set("userId", userId);
+
+                formData.set(
+                    "isAdmin",
+                    newAdminStatus.toString()
+                );
+
+                try {
+
+                    const response = await fetch(
+                        roleUpdateForm.action,
+                        {
+                            method: "POST",
+
+                            body: formData,
+
+                            credentials: "same-origin",
+
+                            headers: {
+                                "Accept": "application/json"
+                            }
+                        }
+                    );
+
+                    // ==========================================
+                    // PARSE API RESPONSE
+                    // ==========================================
+
+                    let data = null;
+
+                    const responseText =
+                        await response.text();
+
+                    try {
+                        data = JSON.parse(responseText);
+                    }
+                    catch {
+                        data = null;
+                    }
+
+                    if (response.redirected) {
+
+                        throw new Error(
+                            "Your session may have expired " +
+                            "or you do not have permission."
+                        );
+                    }
+
+                    // ==========================================
+                    // HANDLE ERROR
+                    // ==========================================
+
+                    if (!response.ok) {
+
+                        let message =
+                            typeof data === "string"
+                                ? data
+                                : data?.message ||
+                                  data?.detail ||
+                                  data?.title ||
+                                  `HTTP Error ${response.status}`;
+
+                        if (Array.isArray(data?.errors)) {
+
+                            message += " " +
+                                data.errors.join(" ");
+                        }
+
+                        throw new Error(message);
+                    }
+
+                    if (!data ||
+                        typeof data.isAdmin !== "boolean" ||
+                        typeof data.role !== "string") {
+
+                        throw new Error(
+                            "The server returned an unexpected response."
+                        );
+                    }
+
+                    // ==========================================
+                    // UPDATE TABLE ROLE COLUMN
+                    // ==========================================
+
+                    const row = toggle.closest("tr");
+
+                    const roleBadge =
+                        row.querySelector(".role-badge");
+
+                    roleBadge.textContent = data.role;
+
+                    roleBadge.classList.remove(
+                        "bg-primary",
+                        "bg-secondary"
+                    );
+
+                    roleBadge.classList.add(
+                        data.isAdmin
+                            ? "bg-primary"
+                            : "bg-secondary"
+                    );
+
+                    // Synchronize toggle with server response
+                    toggle.checked = data.isAdmin;
+
+                    // ==========================================
+                    // DISPLAY SUCCESS
+                    // ==========================================
+
+                    showMessage(
+                        true,
+                        data.message ||
+                        "User role updated successfully."
+                    );
+
+                }
+                catch (error) {
+
+                    // Restore original toggle position
+                    toggle.checked = previousAdminStatus;
+
+                    showMessage(
+                        false,
+                        (error.message ||
+                        "Unable to update the user role.") +
+                        " Refresh the page if the saved role is uncertain."
+                    );
+                }
+                finally {
+
+                    toggle.disabled = false;
+
+                }
+
+            });
+
+        });
+
+        // ==========================================
+        // CLOSE MESSAGE
+        // ==========================================
+
+        closeButton.addEventListener("click", function () {
+
+            resultContainer.classList.add("d-none");
+
+        });
+
+    });
+
+</script>

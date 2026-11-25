@@ -308,8 +308,9 @@ public class CardsController : Controller
     }
 
 
-    // GET: CARDS/Details/5
-    public async Task<IActionResult> Details(System.Guid? cardentryid)
+    // GET: Cards/Details/5
+    [HttpGet]
+    public async Task<IActionResult> Details(Guid? cardentryid)
     {
         if (cardentryid == null)
         {
@@ -317,11 +318,45 @@ public class CardsController : Controller
         }
 
         var card = await _context.Cards
-            .FirstOrDefaultAsync(m => m.CardEntryId == cardentryid);
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.CardEntryId == cardentryid);
+
         if (card == null)
         {
             return NotFound();
         }
+
+        // Get card rarity
+        ViewBag.CardRarity = await _context.CardRarities
+            .Where(r => r.RarityID == card.CardRarityId)
+            .Select(r => r.RarityName)
+            .FirstOrDefaultAsync();
+
+        // Get card quality
+        ViewBag.CardQuality = await _context.CardQualities
+            .Where(q => q.QualityID == card.CardQualityId)
+            .Select(q => q.QualityName)
+            .FirstOrDefaultAsync();
+
+        // Get card name
+        ViewBag.CardName = await _context.YgoProCards
+            .Where(c => c.Id == card.YgoProId)
+            .Select(c => c.Name)
+            .FirstOrDefaultAsync();
+
+        // Get set name
+        ViewBag.SetName = await _context.Sets
+            .Where(s => s.SetCode == card.SetCode)
+            .Select(s => s.SetName)
+            .FirstOrDefaultAsync();
+
+        // Get only the selected card image
+        ViewBag.ImageUrl = await _context.YgoProImages
+            .Where(i =>
+                i.YgoCardId == card.YgoProId &&
+                i.ImageId == card.ImageId)
+            .Select(i => i.ImageUrl)
+            .FirstOrDefaultAsync();
 
         return View(card);
     }
@@ -573,6 +608,80 @@ public class CardsAPIController : ControllerBase
 
         return card;
     }
+
+    // GET: api/CardsAPI/SearchCards?searchString=dragon
+    [HttpGet("SearchCards")]
+    public async Task<ActionResult<IEnumerable<YgoProCard>>> SearchCards(
+        string searchString)
+    {
+        searchString = searchString?.Trim() ?? "";
+
+        if (searchString.Length < 3)
+        {
+            return BadRequest(
+                "Search string must contain at least 3 characters."
+            );
+        }
+
+        var cards = await _context.YgoProCards
+            .AsNoTracking()
+            .Where(card => card.Name.Contains(searchString))
+            .OrderBy(card => card.Name)
+            .ToListAsync();
+
+        return Ok(cards);
+    }
+
+    // GET: api/CardsAPI/GetCardImages/149694341
+    [HttpGet("GetCardImages/{ygoCardId:int}")]
+    public async Task<ActionResult<IEnumerable<YgoProImage>>> GetCardImages(
+        int ygoCardId)
+    {
+        var images = await _context.YgoProImages
+            .AsNoTracking()
+            .Where(image => image.YgoCardId == ygoCardId)
+            .ToListAsync();
+
+        return Ok(images);
+    }
+
+    // POST: api/CardsAPI/GetCardSets
+    [HttpPost("GetCardSets")]
+    public async Task<ActionResult<Set[]>> GetCardSets(
+        [FromBody] string[] setCodes)
+    {
+        if (setCodes == null || setCodes.Length == 0)
+        {
+            return BadRequest("At least one set code must be provided.");
+        }
+
+        var sets = await _context.Sets
+            .AsNoTracking()
+            .Where(set => setCodes.Contains(set.SetCode))
+            .OrderBy(set => set.SetName)
+            .ToArrayAsync();
+
+        return Ok(sets);
+    }
+
+    // GET: api/CardsAPI/GetCardById/149694341
+    [HttpGet("GetCardById/{ygoCardId:int}")]
+    public async Task<ActionResult<YgoProCard>> GetCardById(
+        int ygoCardId)
+    {
+        var card = await _context.YgoProCards
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == ygoCardId);
+
+        if (card == null)
+        {
+            return NotFound();
+        }
+
+        return Ok(card);
+    }
+
+
 
     // PUT: api/Card/5
     // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754

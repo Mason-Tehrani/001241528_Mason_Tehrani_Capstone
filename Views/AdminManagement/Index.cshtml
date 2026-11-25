@@ -1,0 +1,520 @@
+﻿@{
+    ViewData["Title"] = "Admin Management";
+}
+
+<style>
+    .admin-nav-container {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 25px;
+        margin-top: 40px;
+    }
+
+    .admin-nav-button {
+        width: 300px;
+        height: 100px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        font-weight: bold;
+        text-align: center;
+        text-decoration: none;
+    }
+</style>
+
+<h1 class="text-center">Admin Management</h1>
+
+<div class="admin-nav-container">
+
+    <a asp-controller="ErrorLogs"
+       asp-action="Index"
+       class="btn btn-primary admin-nav-button">
+        View Error Logs
+    </a>
+
+   <a asp-controller="EntryLogs"
+   asp-action="AdminEntryLogs"
+      class="btn btn-primary admin-nav-button">
+    Entry Logs
+    </a>
+
+    <a asp-controller="AdminManagement"
+       asp-action="UserAdmin"
+       class="btn btn-primary admin-nav-button">
+        Manage Users
+    </a>
+
+
+</div>
+
+     @if (User.Identity?.IsAuthenticated == true &&
+     User.IsInRole("Admin"))
+{
+    <hr class="my-4" />
+
+    <h4 class="mb-3">Administrative Actions</h4>
+
+    <div class="d-flex flex-wrap gap-3">
+
+        <!-- Import Card Rarities -->
+        <form asp-controller="CardRarities"
+              asp-action="Import"
+              method="post"
+              class="admin-import-form"
+              data-import-type="Card Rarity Import">
+
+            @Html.AntiForgeryToken()
+
+            <button type="submit" class="btn btn-primary btn-sm">
+                Import Card Rarities from API
+            </button>
+
+        </form>
+
+        <!-- Import Sets -->
+        <form asp-controller="Sets"
+              asp-action="Import"
+              method="post"
+              class="admin-import-form"
+              data-import-type="Set Import">
+
+            @Html.AntiForgeryToken()
+
+            <button type="submit" class="btn btn-primary btn-sm">
+                Import New Sets from API
+            </button>
+
+        </form>
+
+        <!-- Import Cards and Images -->
+        <form asp-controller="YgoProAPI"
+              asp-action="Import"
+              method="post"
+              class="admin-import-form"
+              data-import-type="Card and Image Import">
+
+            @Html.AntiForgeryToken()
+
+            <button type="submit" class="btn btn-primary btn-sm">
+                Import New Cards and Images from API
+            </button>
+
+        </form>
+
+        <!-- Create Card Quality -->
+        <a asp-controller="CardQualities"
+           asp-action="Create"
+           class="btn btn-primary btn-sm">
+            Create New Card Quality
+        </a>
+
+    </div>
+
+    <!-- Import Results Container -->
+
+    <div id="importResult"
+         class="alert mt-4 d-none"
+         role="status"
+         aria-live="polite">
+
+        <div class="d-flex justify-content-between align-items-center">
+
+            <h5 id="importResultTitle" class="mb-0"></h5>
+
+            <button type="button"
+                    class="btn-close"
+                    id="closeImportResult"
+                    aria-label="Close">
+            </button>
+
+        </div>
+
+        <hr />
+
+        <p id="importResultMessage"></p>
+
+        <div id="importResultDetails"></div>
+
+        <small id="importResultTime"
+               class="text-muted">
+        </small>
+
+    </div>
+
+}
+
+        <script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const forms = document.querySelectorAll(".admin-import-form");
+
+        const resultContainer =
+            document.getElementById("importResult");
+
+        const resultTitle =
+            document.getElementById("importResultTitle");
+
+        const resultMessage =
+            document.getElementById("importResultMessage");
+
+        const resultDetails =
+            document.getElementById("importResultDetails");
+
+        const resultTime =
+            document.getElementById("importResultTime");
+
+        const closeButton =
+            document.getElementById("closeImportResult");
+
+        // Only continue if the admin elements exist
+        if (!resultContainer || !closeButton) {
+            return;
+        }
+
+        // ==========================================
+        // HUMAN-READABLE PROPERTY NAMES
+        // ==========================================
+
+        const fieldNames = {
+            totalCardsFromApi: "Total Cards from API",
+            cardsAdded: "New Cards Added",
+            cardsUpdated: "Existing Cards Updated",
+            cardsSkipped: "Cards Skipped",
+            imagesAdded: "New Images Added",
+            imagesSkipped: "Images Skipped",
+            totalFromApi: "Total Records from API",
+            added: "New Records Added",
+            skipped: "Records Skipped"
+        };
+
+        // ==========================================
+        // DISPLAY RESULT PANEL
+        // ==========================================
+
+        function showResult(type, title, message) {
+
+            resultContainer.classList.remove(
+                "d-none",
+                "alert-success",
+                "alert-danger",
+                "alert-info"
+            );
+
+            resultContainer.classList.add("alert-" + type);
+
+            resultTitle.textContent = title;
+            resultMessage.textContent = message;
+
+            resultDetails.replaceChildren();
+
+            resultTime.textContent =
+                "Last updated: " + new Date().toLocaleString();
+        }
+
+        // ==========================================
+        // DISPLAY IMPORT STATISTICS
+        // ==========================================
+
+        function displayStatistics(data, importType) {
+
+            if (!data || typeof data !== "object") {
+                return;
+            }
+
+            const table = document.createElement("table");
+
+            table.className =
+                "table table-sm table-bordered mb-3";
+
+            const tbody = document.createElement("tbody");
+
+            Object.entries(data).forEach(function ([key, value]) {
+
+                // Only display recognized statistics
+                if (!(key in fieldNames)) {
+                    return;
+                }
+
+                const row = document.createElement("tr");
+                const label = document.createElement("th");
+                const amount = document.createElement("td");
+
+                let displayName = fieldNames[key];
+
+                // Customize labels for set imports
+                if (importType === "Set Import") {
+
+                    if (key === "totalFromApi")
+                        displayName = "Total Sets from API";
+
+                    if (key === "added")
+                        displayName = "New Sets Added";
+
+                    if (key === "skipped")
+                        displayName = "Sets Skipped";
+                }
+
+                // Customize labels for rarity imports
+                if (importType === "Card Rarity Import") {
+
+                    if (key === "totalFromApi")
+                        displayName = "Total Rarities from API";
+
+                    if (key === "added")
+                        displayName = "New Rarities Added";
+
+                    if (key === "skipped")
+                        displayName = "Rarities Skipped";
+                }
+
+                label.textContent = displayName;
+                label.style.width = "70%";
+
+                amount.textContent =
+                    typeof value === "number"
+                        ? value.toLocaleString()
+                        : String(value);
+
+                // Highlight added or updated records
+                if (
+                    (key === "added" ||
+                     key === "cardsAdded" ||
+                     key === "cardsUpdated" ||
+                     key === "imagesAdded") &&
+                    Number(value) > 0
+                ) {
+                    amount.classList.add(
+                        "text-success",
+                        "fw-bold"
+                    );
+                }
+
+                amount.classList.add("text-end");
+
+                row.appendChild(label);
+                row.appendChild(amount);
+
+                tbody.appendChild(row);
+            });
+
+            table.appendChild(tbody);
+
+            if (tbody.children.length > 0) {
+                resultDetails.appendChild(table);
+            }
+        }
+
+        // ==========================================
+        // ENABLE / DISABLE IMPORT BUTTONS
+        // ==========================================
+
+        function setButtonsDisabled(disabled) {
+
+            forms.forEach(function (form) {
+
+                const button =
+                    form.querySelector("button[type='submit']");
+
+                if (button) {
+                    button.disabled = disabled;
+                }
+            });
+        }
+
+        // ==========================================
+        // HANDLE IMPORT REQUESTS
+        // ==========================================
+
+        forms.forEach(function (form) {
+
+            form.addEventListener("submit", async function (event) {
+
+                // Prevent normal form navigation
+                event.preventDefault();
+
+                const importType = form.dataset.importType;
+
+                const button =
+                    form.querySelector("button[type='submit']");
+
+                const originalButtonText = button.textContent;
+
+                // Disable all import buttons
+                setButtonsDisabled(true);
+
+                button.textContent = "Importing...";
+
+                showResult(
+                    "info",
+                    importType + " In Progress",
+                    "Retrieving and processing records from the API."
+                );
+
+                // Display loading spinner
+                const spinner = document.createElement("div");
+
+                spinner.className =
+                    "spinner-border text-primary mb-3";
+
+                spinner.setAttribute("role", "status");
+                spinner.setAttribute("aria-label", "Loading");
+
+                resultDetails.appendChild(spinner);
+
+                try {
+
+                    // FormData includes the anti-forgery token
+                    const response = await fetch(form.action, {
+
+                        method: "POST",
+
+                        body: new FormData(form),
+
+                        credentials: "same-origin",
+
+                        headers: {
+                            "Accept": "application/json"
+                        }
+
+                    });
+
+                    let data = null;
+                    let responseText = await response.text();
+
+                    // Attempt to parse the response as JSON
+                    try {
+                        data = JSON.parse(responseText);
+                    }
+                    catch {
+                        data = null;
+                    }
+
+                    // ==========================================
+                    // CHECK FOR REDIRECTS
+                    // ==========================================
+
+                    if (response.redirected) {
+
+                        throw new Error(
+                            "The request was redirected. " +
+                            "Your session may have expired " +
+                            "or you may not have permission."
+                        );
+                    }
+
+                    // ==========================================
+                    // HANDLE SUCCESS
+                    // ==========================================
+
+                    if (response.ok) {
+
+                        if (!data || typeof data !== "object") {
+
+                            throw new Error(
+                                "The server returned an unexpected " +
+                                "response instead of an import result."
+                            );
+                        }
+
+                        showResult(
+                            "success",
+                            importType + " Successful",
+                            data.message ||
+                            "Import completed successfully."
+                        );
+
+                        displayStatistics(data, importType);
+                    }
+
+                    // ==========================================
+                    // HANDLE HTTP ERRORS
+                    // ==========================================
+
+                    else {
+
+                        let errorMessage =
+                            `HTTP ${response.status} - ` +
+                            `${response.statusText}`;
+
+                        if (typeof data === "string") {
+
+                            errorMessage = data;
+
+                        }
+                        else if (data) {
+
+                            errorMessage =
+                                data.message ||
+                                data.error ||
+                                data.detail ||
+                                data.title ||
+                                errorMessage;
+
+                        }
+                        else if (
+                            responseText.trim() &&
+                            !responseText.trim().startsWith("<")
+                        ) {
+
+                            errorMessage = responseText;
+                        }
+
+                        showResult(
+                            "danger",
+                            importType + " Failed",
+                            errorMessage
+                        );
+
+                        const status =
+                            document.createElement("p");
+
+                        status.textContent =
+                            "HTTP Status Code: " + response.status;
+
+                        resultDetails.appendChild(status);
+                    }
+                }
+
+                // ==========================================
+                // HANDLE NETWORK / UNEXPECTED ERRORS
+                // ==========================================
+
+                catch (error) {
+
+                    showResult(
+                        "danger",
+                        importType + " Failed",
+                        error.message ||
+                        "An unexpected error occurred."
+                    );
+                }
+
+                // ==========================================
+                // RESTORE BUTTONS
+                // ==========================================
+
+                finally {
+
+                    setButtonsDisabled(false);
+
+                    button.textContent = originalButtonText;
+                }
+
+            });
+
+        });
+
+        // ==========================================
+        // CLOSE RESULTS PANEL
+        // ==========================================
+
+        closeButton.addEventListener("click", function () {
+
+            resultContainer.classList.add("d-none");
+
+        });
+
+    });
+</script>

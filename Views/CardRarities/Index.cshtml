@@ -29,23 +29,7 @@
 
 <h1>Card Rarities</h1>
 
-@* Only admins can see the Import button *@
-@if (User.Identity?.IsAuthenticated == true &&
-     User.IsInRole("Admin"))
-{
-    <form asp-controller="CardRarities"
-          asp-action="Import"
-          method="post"
-          class="mb-3">
 
-        @Html.AntiForgeryToken()
-
-        <button type="submit" class="btn btn-primary">
-            Import Card Rarities from API
-        </button>
-
-    </form>
-}
 
 <!-- Search Form -->
 <form asp-action="Index"

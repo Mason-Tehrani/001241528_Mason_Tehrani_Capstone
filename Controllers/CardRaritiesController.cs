@@ -100,7 +100,11 @@ public class CardRaritiesController : Controller
     public async Task<IActionResult> Import()
     {
         // Call API
-        var api = new YgoProAPIController(_httpClient);
+        var api = new YgoProAPIController(
+            _httpClient,
+            _context,
+            _entryLogger
+        );
         var result = await api.RarityList();
 
         if (result.Result is not OkObjectResult okResult ||

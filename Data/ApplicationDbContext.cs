@@ -18,5 +18,8 @@ namespace _001241528_Mason_Tehrani_Capstone.Data
         public DbSet<Card> Cards { get; set; }
         public DbSet<Set> Sets { get; set; }
 
+        public DbSet<YgoProCard> YgoProCards { get; set; }
+        public DbSet<YgoProImage> YgoProImages { get; set; }
+
     }
 }

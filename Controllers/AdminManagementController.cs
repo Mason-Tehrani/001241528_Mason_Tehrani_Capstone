@@ -435,6 +435,198 @@ namespace _001241528_Mason_Tehrani_Capstone.Controllers
             }
         }
 
+        [HttpPost("/api/admin/users/delete")]
+        [Authorize(Roles = "Admin")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteUser(
+    [FromForm] string userId)
+        {
+            // ==========================================
+            // VALIDATE REQUEST
+            // ==========================================
+
+            if (!ModelState.IsValid ||
+                string.IsNullOrWhiteSpace(userId) ||
+                !Guid.TryParse(userId, out Guid userGuid))
+            {
+                return BadRequest(new
+                {
+                    message = "A valid user ID must be provided."
+                });
+            }
+
+            // ==========================================
+            // GET LOGGED-IN ADMIN
+            // ==========================================
+
+            var currentUserId = User.FindFirstValue(
+                ClaimTypes.NameIdentifier
+            );
+
+            if (!Guid.TryParse(currentUserId, out Guid adminGuid))
+            {
+                return Forbid();
+            }
+
+            // ==========================================
+            // PREVENT ADMIN FROM DELETING OWN ACCOUNT
+            // ==========================================
+
+            if (adminGuid == userGuid)
+            {
+                return BadRequest(new
+                {
+                    message = "You cannot delete your own account."
+                });
+            }
+
+            // ==========================================
+            // FIND USER
+            // ==========================================
+
+            var user = await _context.Users
+                .FirstOrDefaultAsync(u => u.Id == userId);
+
+            if (user == null)
+            {
+                return NotFound(new
+                {
+                    message = "The specified user was not found."
+                });
+            }
+
+            return await DeleteUserAsync(
+                user,
+                userGuid,
+                adminGuid
+            );
+        }
+
+        [NonAction]
+        private async Task<IActionResult> DeleteUserAsync<TUser>(
+    TUser user,
+    Guid userGuid,
+    Guid adminGuid)
+    where TUser : class
+        {
+            var userManager = HttpContext.RequestServices
+                .GetRequiredService<UserManager<TUser>>();
+
+            // ==========================================
+            // SAVE USER INFORMATION BEFORE DELETION
+            // ==========================================
+
+            string deletedUserId =
+                await userManager.GetUserIdAsync(user);
+
+            string deletedUserName =
+                await userManager.GetUserNameAsync(user)
+                ?? "Unknown User";
+
+            // ==========================================
+            // BEGIN DATABASE TRANSACTION
+            // ==========================================
+
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+                // ==========================================
+                // DELETE ALL CARDS OWNED BY USER
+                // ==========================================
+
+                var userCards = await _context.Cards
+                    .Where(c => c.UserAccountId == userGuid)
+                    .ToListAsync();
+
+                int cardsDeleted = userCards.Count;
+
+                if (cardsDeleted > 0)
+                {
+                    _context.Cards.RemoveRange(userCards);
+
+                    await _context.SaveChangesAsync();
+                }
+
+                // ==========================================
+                // DELETE USER ACCOUNT
+                // ==========================================
+
+                var deleteResult =
+                    await userManager.DeleteAsync(user);
+
+                if (!deleteResult.Succeeded)
+                {
+                    await transaction.RollbackAsync();
+
+                    return BadRequest(new
+                    {
+                        message = "Failed to delete the user account.",
+
+                        errors = deleteResult.Errors
+                            .Select(e => e.Description)
+                    });
+                }
+
+                // ==========================================
+                // CREATE ENTRY LOG
+                // ==========================================
+
+                var entryLog = new EntryLog
+                {
+                    EntryLogID = Guid.NewGuid(),
+
+                    UserID = adminGuid,
+
+                    EntryDate = DateTime.UtcNow,
+
+                    description =
+                        $"Deleted user account: {deletedUserName}. " +
+                        $"User ID: {deletedUserId}. " +
+                        $"Cards deleted: {cardsDeleted}."
+                };
+
+                _context.EntryLogs.Add(entryLog);
+
+                await _context.SaveChangesAsync();
+
+                // ==========================================
+                // COMMIT DATABASE TRANSACTION
+                // ==========================================
+
+                await transaction.CommitAsync();
+
+                // ==========================================
+                // RETURN SUCCESS RESPONSE
+                // ==========================================
+
+                return Ok(new
+                {
+                    userId = deletedUserId,
+
+                    userName = deletedUserName,
+
+                    cardsDeleted = cardsDeleted,
+
+                    message =
+                        $"Successfully deleted {deletedUserName} " +
+                        $"and {cardsDeleted} associated card records."
+                });
+            }
+            catch (Exception)
+            {
+                await transaction.RollbackAsync();
+
+                return StatusCode(500, new
+                {
+                    message =
+                        "An error occurred while deleting the user. " +
+                        "The deletion could not be completed."
+                });
+            }
+        }
+
 
     }
 }

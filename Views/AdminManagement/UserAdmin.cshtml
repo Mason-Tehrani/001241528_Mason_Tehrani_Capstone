@@ -149,6 +149,18 @@
 
 </form>
 
+<!-- DELETE USER ANTI-FORGERY FORM -->
+
+<form id="deleteUserForm"
+      asp-controller="AdminManagement"
+      asp-action="DeleteUser"
+      method="post"
+      class="d-none">
+
+    @Html.AntiForgeryToken()
+
+</form>
+
 <!-- ========================================== -->
 <!-- SUCCESS / ERROR MESSAGE -->
 <!-- ========================================== -->
@@ -349,36 +361,50 @@
 
                     <!-- ADMIN ROLE TOGGLE -->
 
-                    <td class="user-action-column">
+                    <!-- ADMIN ROLE TOGGLE AND DELETE BUTTON -->
 
-                        <div class="form-check form-switch">
+<td class="user-action-column">
 
-                            <input type="checkbox"
-                                   role="switch"
-                                   class="form-check-input admin-role-switch"
-                                   id="roleSwitch_@item.Id"
-                                   data-user-id="@item.Id"
-                                   data-user-name="@item.UserName"
-                                   checked="@item.IsAdmin"
-                                   disabled="@isCurrentUser" />
+    <div class="form-check form-switch">
 
-                            <label class="form-check-label"
-                                   for="roleSwitch_@item.Id">
+        <input type="checkbox"
+               role="switch"
+               class="form-check-input admin-role-switch"
+               id="roleSwitch_@item.Id"
+               data-user-id="@item.Id"
+               data-user-name="@item.UserName"
+               checked="@item.IsAdmin"
+               disabled="@isCurrentUser" />
 
-                                Admin
+        <label class="form-check-label"
+               for="roleSwitch_@item.Id">
+            Admin
+        </label>
 
-                            </label>
+    </div>
 
-                        </div>
+    <!-- DELETE USER BUTTON -->
 
-                        @if (isCurrentUser)
-                        {
-                            <small class="text-muted">
-                                Current account
-                            </small>
-                        }
+    <button type="button"
+            class="btn btn-danger btn-sm mt-2 delete-user-button"
+            data-user-id="@item.Id"
+            data-user-name="@item.UserName"
+            disabled="@isCurrentUser">
 
-                    </td>
+        Delete
+
+    </button>
+
+    @if (isCurrentUser)
+    {
+        <div>
+            <small class="text-muted">
+                Current account
+            </small>
+        </div>
+    }
+
+</td>
 
                 </tr>
             }
@@ -832,5 +858,218 @@
         });
 
     });
+
+    // ==========================================
+// HANDLE USER DELETION
+// ==========================================
+
+const deleteButtons =
+    document.querySelectorAll(".delete-user-button");
+
+const deleteUserForm =
+    document.getElementById("deleteUserForm");
+
+// ==========================================
+// RESTORE SUCCESS MESSAGE AFTER PAGE RELOAD
+// ==========================================
+
+const savedDeleteMessage =
+    sessionStorage.getItem("userDeleteSuccess");
+
+if (savedDeleteMessage) {
+
+    showMessage(true, savedDeleteMessage);
+
+    sessionStorage.removeItem("userDeleteSuccess");
+}
+
+// ==========================================
+// HANDLE DELETE BUTTON CLICKS
+// ==========================================
+
+deleteButtons.forEach(function (button) {
+
+    button.addEventListener("click", async function () {
+
+        const userId = button.dataset.userId;
+
+        const userName = button.dataset.userName;
+
+        const row = button.closest("tr");
+
+        const roleToggle =
+            row.querySelector(".admin-role-switch");
+
+        // ==========================================
+        // CONFIRM PERMANENT DELETION
+        // ==========================================
+
+        const confirmed = confirm(
+            `Are you sure you want to delete ${userName}?\n\n` +
+            `User ID: ${userId}\n\n` +
+            `This will permanently delete the user account ` +
+            `and all cards belonging to this user.\n\n` +
+            `This action cannot be undone.`
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        // ==========================================
+        // DISABLE BUTTONS WHILE PROCESSING
+        // ==========================================
+
+        button.disabled = true;
+
+        if (roleToggle) {
+            roleToggle.disabled = true;
+        }
+
+        const originalButtonText =
+            button.textContent;
+
+        button.textContent = "Deleting...";
+
+        // ==========================================
+        // CREATE POST REQUEST DATA
+        // ==========================================
+
+        const formData = new FormData(deleteUserForm);
+
+        formData.set("userId", userId);
+
+        try {
+
+            const response = await fetch(
+                deleteUserForm.action,
+                {
+                    method: "POST",
+
+                    body: formData,
+
+                    credentials: "same-origin",
+
+                    headers: {
+                        "Accept": "application/json"
+                    }
+                }
+            );
+
+            // ==========================================
+            // PARSE RESPONSE
+            // ==========================================
+
+            let data = null;
+
+            const responseText =
+                await response.text();
+
+            try {
+
+                data = JSON.parse(responseText);
+
+            }
+            catch {
+
+                data = null;
+
+            }
+
+            // ==========================================
+            // CHECK FOR REDIRECT
+            // ==========================================
+
+            if (response.redirected) {
+
+                throw new Error(
+                    "Your session may have expired " +
+                    "or you do not have permission."
+                );
+            }
+
+            // ==========================================
+            // HANDLE HTTP ERRORS
+            // ==========================================
+
+            if (!response.ok) {
+
+                let message =
+                    typeof data === "string"
+                        ? data
+                        : data?.message ||
+                          data?.detail ||
+                          data?.title ||
+                          `HTTP Error ${response.status}`;
+
+                if (Array.isArray(data?.errors)) {
+
+                    message += " " +
+                        data.errors.join(" ");
+                }
+
+                throw new Error(message);
+            }
+
+            // ==========================================
+            // VALIDATE SUCCESS RESPONSE
+            // ==========================================
+
+            if (!data ||
+                typeof data.cardsDeleted !== "number" ||
+                data.userId !== userId) {
+
+                throw new Error(
+                    "The server returned an unexpected response."
+                );
+            }
+
+            // ==========================================
+            // CREATE SUCCESS MESSAGE
+            // ==========================================
+
+            const successMessage =
+                `Successfully deleted ${data.userName}. ` +
+                `${data.cardsDeleted.toLocaleString()} ` +
+                `associated card records were deleted.`;
+
+            // Store message so it survives the reload
+            sessionStorage.setItem(
+                "userDeleteSuccess",
+                successMessage
+            );
+
+            // Reload to recalculate pagination
+            // and remove the deleted user
+            window.location.reload();
+
+        }
+        catch (error) {
+
+            // ==========================================
+            // DISPLAY ERROR MESSAGE
+            // ==========================================
+
+            showMessage(
+                false,
+                (error.message ||
+                "Unable to delete the user account.") +
+                " Refresh the page if the account status is uncertain."
+            );
+
+            button.disabled = false;
+
+            button.textContent = originalButtonText;
+
+            if (roleToggle) {
+
+                roleToggle.disabled = false;
+
+            }
+        }
+
+    });
+
+});
 
 </script>

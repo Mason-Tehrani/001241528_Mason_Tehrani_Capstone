@@ -160,7 +160,7 @@
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
 
-    <script>
+    <script  nonce="@Context.Items["CspNonce"]">
 
         // ==========================================
         // GET HTML ELEMENTS
@@ -478,16 +478,26 @@
                         `Select image ${image.imageId}`
                     );
 
-                    imageOption.setAttribute(
-                        "aria-pressed",
-                        "false"
-                    );
 
-                    const img = document.createElement("img");
+                   const img = document.createElement("img");
+
+                    const cardName = cardNameSearch.value.trim() || "Unknown Card";
+
+                    const imageDescription =
+                        `Card Name: ${cardName} | Image ID: ${image.imageId}`;
 
                     img.src = image.imageUrlSmall;
 
-                    img.alt = `Card Image ${image.imageId}`;
+                    img.alt = imageDescription;
+
+                    img.title = imageDescription;
+
+                    imageOption.title = imageDescription;
+
+                    imageOption.setAttribute(
+                        "aria-label",
+                        `Select ${imageDescription}`
+                    );
 
                     imageOption.appendChild(img);
 

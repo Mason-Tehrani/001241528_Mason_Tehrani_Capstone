@@ -168,7 +168,7 @@
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
 
-    <script>
+    <script  nonce="@Context.Items["CspNonce"]">
 
         // ==========================================
         // GET HTML ELEMENTS
@@ -583,13 +583,8 @@
                         `Select image ${image.imageId}`
                     );
 
-                    imageOption.setAttribute(
-                        "aria-pressed",
-                        "false"
-                    );
 
-                    const img =
-                        document.createElement("img");
+                   const img = document.createElement("img");
 
                     img.src = image.imageUrlSmall;
 

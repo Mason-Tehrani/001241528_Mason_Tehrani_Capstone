@@ -1,51 +1,546 @@
-html {
-    font-size: 14px;
-}
-
-html, body {
-    height: 90%;
-}
-
-@media (min-width: 768px) {
-    html {
-        font-size: 16px;
-    }
-}
-
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-    box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
+/* ==========================================
+   BASE HTML AND FONT SIZES
+   ========================================== */
 
 html {
     position: relative;
     min-height: 100%;
+    font-size: 100%;
 }
 
+    html[data-font-size="100"] {
+        font-size: 100%;
+    }
+
+    html[data-font-size="125"] {
+        font-size: 125%;
+    }
+
+    html[data-font-size="150"] {
+        font-size: 150%;
+    }
+
+    html[data-font-size="175"] {
+        font-size: 175%;
+    }
+
+    html[data-font-size="200"] {
+        font-size: 200%;
+    }
+
+
+    /* ==========================================
+   LIGHT MODE - DEFAULT
+   ========================================== */
+
+    :root,
+    html[data-accessibility-theme="light"] {
+        color-scheme: light;
+        /* Bootstrap colours */
+
+        --bs-body-bg: #ffffff;
+        --bs-body-bg-rgb: 255, 255, 255;
+        --bs-body-color: #212529;
+        --bs-body-color-rgb: 33, 37, 41;
+        --bs-secondary-color: #495057;
+        --bs-secondary-bg: #e9ecef;
+        --bs-secondary-bg-rgb: 233, 236, 239;
+        --bs-tertiary-bg: #f8f9fa;
+        --bs-tertiary-bg-rgb: 248, 249, 250;
+        --bs-emphasis-color: #000000;
+        --bs-emphasis-color-rgb: 0, 0, 0;
+        --bs-border-color: #adb5bd;
+        --bs-link-color: #0a58ca;
+        --bs-link-color-rgb: 10, 88, 202;
+        --bs-link-hover-color: #084298;
+        --bs-link-hover-color-rgb: 8, 66, 152;
+        /* Custom website colours */
+
+        --site-surface: #f8f9fa;
+        --site-input-bg: #ffffff;
+        --site-hover-bg: #e9ecef;
+        --site-muted-color: #495057;
+        --site-error-color: #b02a37;
+        --site-success-color: #146c43;
+        --site-focus-color: #005fcc;
+        --site-image-hover: #6c757d;
+        --site-image-selected: #0d6efd;
+        --site-image-shadow: rgba(13, 110, 253, 0.5);
+    }
+
+
+    /* ==========================================
+   DARK MODE
+   ========================================== */
+
+    html[data-accessibility-theme="dark"] {
+        color-scheme: dark;
+        /* Bootstrap colours */
+
+        --bs-body-bg: #212529;
+        --bs-body-bg-rgb: 33, 37, 41;
+        --bs-body-color: #f8f9fa;
+        --bs-body-color-rgb: 248, 249, 250;
+        --bs-secondary-color: #ced4da;
+        --bs-secondary-bg: #343a40;
+        --bs-secondary-bg-rgb: 52, 58, 64;
+        --bs-tertiary-bg: #2b3035;
+        --bs-tertiary-bg-rgb: 43, 48, 53;
+        --bs-emphasis-color: #ffffff;
+        --bs-emphasis-color-rgb: 255, 255, 255;
+        --bs-border-color: #868e96;
+        --bs-link-color: #9ec5fe;
+        --bs-link-color-rgb: 158, 197, 254;
+        --bs-link-hover-color: #cfe2ff;
+        --bs-link-hover-color-rgb: 207, 226, 255;
+        /* Custom website colours */
+
+        --site-surface: #343a40;
+        --site-input-bg: #2b3035;
+        --site-hover-bg: #495057;
+        --site-muted-color: #ced4da;
+        --site-error-color: #ffadb5;
+        --site-success-color: #75e0a7;
+        --site-focus-color: #9ec5fe;
+        --site-image-hover: #ced4da;
+        --site-image-selected: #6ea8fe;
+        --site-image-shadow: rgba(110, 168, 254, 0.5);
+    }
+
+
+    /* ==========================================
+   HIGH CONTRAST MODE
+   ========================================== */
+
+    html[data-accessibility-theme="high-contrast"] {
+        color-scheme: dark;
+        /* Bootstrap colours */
+
+        --bs-body-bg: #000000;
+        --bs-body-bg-rgb: 0, 0, 0;
+        --bs-body-color: #ffffff;
+        --bs-body-color-rgb: 255, 255, 255;
+        --bs-secondary-color: #ffffff;
+        --bs-secondary-bg: #000000;
+        --bs-secondary-bg-rgb: 0, 0, 0;
+        --bs-tertiary-bg: #000000;
+        --bs-tertiary-bg-rgb: 0, 0, 0;
+        --bs-emphasis-color: #ffffff;
+        --bs-emphasis-color-rgb: 255, 255, 255;
+        --bs-border-color: #ffffff;
+        --bs-border-color-translucent: #ffffff;
+        --bs-link-color: #ffff00;
+        --bs-link-color-rgb: 255, 255, 0;
+        --bs-link-hover-color: #ffffff;
+        --bs-link-hover-color-rgb: 255, 255, 255;
+        /* Custom website colours */
+
+        --site-surface: #000000;
+        --site-input-bg: #000000;
+        --site-hover-bg: #222222;
+        --site-muted-color: #ffffff;
+        --site-error-color: #ff9999;
+        --site-success-color: #00ff00;
+        --site-focus-color: #00ffff;
+        --site-image-hover: #ffffff;
+        --site-image-selected: #ffff00;
+        --site-image-shadow: rgba(255, 255, 0, 0.5);
+    }
+
+
+/* ==========================================
+   GENERAL PAGE LAYOUT
+   ========================================== */
+
 body {
-    margin-bottom: 60px;
+    margin: 0;
     display: flex;
     flex-direction: column;
     min-height: 100vh;
+    background-color: var(--bs-body-bg);
+    color: var(--bs-body-color);
 }
 
     body > .container {
         flex: 1;
+        min-width: 0;
     }
 
 footer {
-    position: fixed;
-    bottom: 0;
-    left: 0;
+    position: static;
     width: 100%;
     margin-top: auto;
+    background-color: var(--site-surface);
+    color: var(--bs-body-color);
+    border-top: 1px solid var(--bs-border-color);
 }
 
+
+/* ==========================================
+   NAVIGATION BAR
+   ========================================== */
+
+.navbar {
+    background-color: var(--site-surface);
+    color: var(--bs-body-color);
+    border-color: var(--bs-border-color);
+    --bs-navbar-color: var(--bs-body-color);
+    --bs-navbar-hover-color: var(--bs-link-hover-color);
+    --bs-navbar-active-color: var(--bs-body-color);
+    --bs-navbar-brand-color: var(--bs-body-color);
+    --bs-navbar-brand-hover-color: var(--bs-link-hover-color);
+}
+
+    .navbar-brand,
+    .navbar .nav-link {
+        color: var(--bs-body-color);
+    }
+
+        .navbar-brand:hover,
+        .navbar .nav-link:hover {
+            color: var(--bs-link-hover-color);
+        }
+
+
+/* ==========================================
+   OVERRIDE HARDCODED BOOTSTRAP COLOURS
+   ========================================== */
+
+html[data-bs-theme="dark"] .bg-white,
+html[data-bs-theme="dark"] .bg-light {
+    background-color: var(--site-surface) !important;
+}
+
+html[data-bs-theme="dark"] .text-dark,
+html[data-bs-theme="dark"] .text-black,
+html[data-bs-theme="dark"] .text-black-50 {
+    color: var(--bs-body-color) !important;
+}
+
+html[data-bs-theme="dark"] .border-bottom,
+html[data-bs-theme="dark"] .border-top {
+    border-color: var(--bs-border-color) !important;
+}
+
+
+/* ==========================================
+   LINKS AND TEXT COLOURS
+   ========================================== */
+
+a {
+    color: var(--bs-link-color);
+}
+
+    a:hover {
+        color: var(--bs-link-hover-color);
+    }
+
+.text-muted {
+    color: var(--site-muted-color) !important;
+}
+
+.text-danger,
+.field-validation-error,
+.validation-summary-errors {
+    color: var(--site-error-color) !important;
+}
+
+.text-success {
+    color: var(--site-success-color) !important;
+}
+
+
+/* ==========================================
+   FORM CONTROLS
+   ========================================== */
+
+.form-control,
+.form-select {
+    background-color: var(--site-input-bg);
+    color: var(--bs-body-color);
+    border-color: var(--bs-border-color);
+}
+
+    .form-control:focus,
+    .form-select:focus {
+        background-color: var(--site-input-bg);
+        color: var(--bs-body-color);
+        border-color: var(--site-focus-color);
+    }
+
+    .form-control::placeholder {
+        color: var(--site-muted-color);
+        opacity: 1;
+    }
+
+    .form-control:disabled,
+    .form-select:disabled {
+        background-color: var(--bs-secondary-bg);
+        color: var(--site-muted-color);
+    }
+
+.form-check-input {
+    border-color: var(--bs-border-color);
+}
+
+.input-group-text {
+    background-color: var(--site-surface);
+    color: var(--bs-body-color);
+    border-color: var(--bs-border-color);
+}
+
+
+/* ==========================================
+   KEYBOARD ACCESSIBILITY AND FOCUS
+   ========================================== */
+
+.btn:focus,
+.btn:active:focus,
+.btn-link.nav-link:focus,
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+    box-shadow: 0 0 0 0.2rem var(--site-focus-color);
+}
+
+:focus-visible {
+    outline: 3px solid var(--site-focus-color) !important;
+    outline-offset: 3px;
+}
+
+
+/* ==========================================
+   CARDS, DROPDOWNS AND MODALS
+   ========================================== */
+
+.card,
+.dropdown-menu,
+.list-group-item,
+.modal-content {
+    background-color: var(--bs-body-bg);
+    color: var(--bs-body-color);
+    border-color: var(--bs-border-color);
+}
+
+.card-header,
+.card-footer,
+.modal-header,
+.modal-footer {
+    background-color: var(--site-surface);
+    color: var(--bs-body-color);
+    border-color: var(--bs-border-color);
+}
+
+.dropdown-item {
+    color: var(--bs-body-color);
+}
+
+    .dropdown-item:hover,
+    .dropdown-item:focus,
+    .list-group-item-action:hover,
+    .list-group-item-action:focus {
+        background-color: var(--site-hover-bg);
+        color: var(--bs-body-color);
+    }
+
+
+/* ==========================================
+   TABLES
+   ========================================== */
+
+.table {
+    --bs-table-color: var(--bs-body-color);
+    --bs-table-bg: var(--bs-body-bg);
+    --bs-table-border-color: var(--bs-border-color);
+    --bs-table-striped-color: var(--bs-body-color);
+    --bs-table-striped-bg: var(--site-surface);
+    --bs-table-hover-color: var(--bs-body-color);
+    --bs-table-hover-bg: var(--site-hover-bg);
+    color: var(--bs-body-color);
+    border-color: var(--bs-border-color);
+}
+
+    .table thead {
+        color: var(--bs-body-color);
+    }
+
+        .table thead th {
+            background-color: var(--site-surface);
+            color: var(--bs-body-color);
+            border-color: var(--bs-border-color);
+        }
+
+.table-responsive {
+    overflow-x: auto;
+}
+
+
+/* ==========================================
+   HIGH CONTRAST BUTTONS
+   ========================================== */
+
+html[data-accessibility-theme="high-contrast"] .btn {
+    background-color: #ffff00 !important;
+    color: #000000 !important;
+    border: 2px solid #ffffff !important;
+    font-weight: 600;
+}
+
+    html[data-accessibility-theme="high-contrast"] .btn:hover {
+        background-color: #ffffff !important;
+        color: #000000 !important;
+    }
+
+    html[data-accessibility-theme="high-contrast"] .btn:active {
+        background-color: #00ffff !important;
+        color: #000000 !important;
+    }
+
+    html[data-accessibility-theme="high-contrast"] .btn:disabled,
+    html[data-accessibility-theme="high-contrast"] .btn.disabled {
+        background-color: #000000 !important;
+        color: #cccccc !important;
+        border: 2px dashed #cccccc !important;
+        opacity: 1;
+    }
+
+
+/* ==========================================
+   HIGH CONTRAST LINKS
+   ========================================== */
+
+html[data-accessibility-theme="high-contrast"] a:not(.btn) {
+    color: #ffff00 !important;
+    text-decoration: underline;
+}
+
+    html[data-accessibility-theme="high-contrast"] a:not(.btn):hover {
+        color: #ffffff !important;
+    }
+
+    html[data-accessibility-theme="high-contrast"] a:not(.btn):focus-visible {
+        outline: 3px solid #00ffff !important;
+        outline-offset: 3px;
+    }
+
+
+/* ==========================================
+   HIGH CONTRAST FORM ELEMENTS
+   ========================================== */
+
+html[data-accessibility-theme="high-contrast"] .form-control,
+html[data-accessibility-theme="high-contrast"] .form-select {
+    background-color: #000000;
+    color: #ffffff;
+    border: 2px solid #ffffff;
+}
+
+    html[data-accessibility-theme="high-contrast"] .form-control:focus,
+    html[data-accessibility-theme="high-contrast"] .form-select:focus {
+        border-color: #00ffff;
+    }
+
+html[data-accessibility-theme="high-contrast"] .form-check-input {
+    background-color: #000000;
+    border: 2px solid #ffffff;
+}
+
+    html[data-accessibility-theme="high-contrast"] .form-check-input:checked {
+        background-color: #ffff00;
+        border-color: #ffff00;
+    }
+
+html[data-accessibility-theme="high-contrast"] .form-control:disabled,
+html[data-accessibility-theme="high-contrast"] .form-select:disabled {
+    color: #cccccc;
+    border-style: dashed;
+    opacity: 1;
+}
+
+
+/* ==========================================
+   HIGH CONTRAST PAGINATION
+   ========================================== */
+
+html[data-accessibility-theme="high-contrast"] .page-link {
+    background-color: #000000;
+    color: #ffff00;
+    border-color: #ffffff;
+}
+
+    html[data-accessibility-theme="high-contrast"] .page-link:hover {
+        background-color: #222222;
+        color: #ffffff;
+    }
+
+html[data-accessibility-theme="high-contrast"] .page-item.active .page-link {
+    background-color: #ffff00;
+    color: #000000 !important;
+    border-color: #ffffff;
+}
+
+html[data-accessibility-theme="high-contrast"] .page-item.disabled .page-link {
+    background-color: #000000;
+    color: #cccccc !important;
+    border-color: #cccccc;
+    border-style: dashed;
+}
+
+
+/* ==========================================
+   HIGH CONTRAST ALERTS
+   ========================================== */
+
+html[data-accessibility-theme="high-contrast"] .alert {
+    background-color: #000000;
+    color: #ffffff;
+    border: 2px solid #ffffff;
+}
+
+html[data-accessibility-theme="high-contrast"] .alert-danger {
+    color: #ff9999;
+    border-color: #ff9999;
+}
+
+html[data-accessibility-theme="high-contrast"] .alert-success {
+    color: #00ff00;
+    border-color: #00ff00;
+}
+
+html[data-accessibility-theme="high-contrast"] .alert-warning {
+    color: #ffff00;
+    border-color: #ffff00;
+}
+
+
+/* ==========================================
+   CARD SEARCH RESULTS
+   ========================================== */
+
 .card-search-results {
-    max-height: 250px;
+    max-height: min(15.625rem, 40vh);
     overflow-y: auto;
     width: 100%;
     z-index: 1000;
 }
+
+    .card-search-results .list-group-item {
+        background-color: var(--bs-body-bg);
+        color: var(--bs-body-color);
+        border-color: var(--bs-border-color);
+        overflow-wrap: anywhere;
+    }
+
+        .card-search-results .list-group-item:hover,
+        .card-search-results .list-group-item:focus {
+            background-color: var(--site-hover-bg);
+            color: var(--bs-body-color);
+        }
+
+
+/* ==========================================
+   CARD IMAGE CONTAINER
+   ========================================== */
 
 .card-image-container {
     display: flex;
@@ -53,8 +548,14 @@ footer {
     gap: 15px;
 }
 
+
+/* ==========================================
+   CARD IMAGE SELECTION
+   ========================================== */
+
 .card-image-option {
     width: 150px;
+    max-width: 100%;
     padding: 5px;
     background-color: transparent;
     border: 3px solid transparent;
@@ -64,12 +565,12 @@ footer {
 }
 
     .card-image-option:hover {
-        border-color: #adb5bd;
+        border-color: var(--site-image-hover);
     }
 
     .card-image-option.selected {
-        border-color: #0d6efd;
-        box-shadow: 0 0 8px rgba(13, 110, 253, 0.5);
+        border-color: var(--site-image-selected);
+        box-shadow: 0 0 8px var(--site-image-shadow);
     }
 
     .card-image-option img {
@@ -77,6 +578,36 @@ footer {
         display: block;
         border-radius: 4px;
     }
+
+
+/* ==========================================
+   HIGH CONTRAST CARD IMAGE SELECTION
+   ========================================== */
+
+html[data-accessibility-theme="high-contrast"] .card-image-option {
+    border: 3px solid #ffffff;
+}
+
+    html[data-accessibility-theme="high-contrast"] .card-image-option:hover {
+        border-color: #00ffff;
+    }
+
+    html[data-accessibility-theme="high-contrast"] .card-image-option.selected {
+        border-color: #ffff00;
+        outline: 4px solid #ffff00;
+        outline-offset: 2px;
+        box-shadow: none;
+    }
+
+    html[data-accessibility-theme="high-contrast"] .card-image-option:focus-visible {
+        outline: 3px solid #00ffff !important;
+        outline-offset: 3px;
+    }
+
+
+/* ==========================================
+   CARD DETAILS PAGE
+   ========================================== */
 
 .card-details-image {
     width: 100%;
@@ -95,8 +626,18 @@ footer {
     }
 
 .card-details-value {
-    background-color: #f8f9fa;
+    background-color: var(--site-surface);
+    color: var(--bs-body-color);
+    border-color: var(--bs-border-color);
+    height: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
+
+
+/* ==========================================
+   ADMIN NAVIGATION CONTAINER
+   ========================================== */
 
 .admin-nav-container {
     display: flex;
@@ -106,17 +647,32 @@ footer {
     margin-top: 40px;
 }
 
+
+/* ==========================================
+   ADMIN NAVIGATION BUTTONS
+   ========================================== */
+
 .admin-nav-button {
     width: 300px;
-    height: 100px;
+    max-width: 100%;
+    min-height: 100px;
+    height: auto;
+    padding: 1rem;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 22px;
+    font-size: 1.375rem;
     font-weight: bold;
     text-align: center;
     text-decoration: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
+
+
+/* ==========================================
+   USER ADMINISTRATION TABLE
+   ========================================== */
 
 .user-admin-table {
     vertical-align: middle;
@@ -124,7 +680,7 @@ footer {
 }
 
     .user-admin-table th {
-        white-space: nowrap;
+        white-space: normal;
     }
 
 .user-id-column {
@@ -135,8 +691,17 @@ footer {
 
 .user-date-column {
     min-width: 125px;
-    white-space: nowrap;
+    white-space: normal;
 }
+
+.user-action-column {
+    min-width: 135px;
+}
+
+
+/* ==========================================
+   ADMIN ROLE SWITCH
+   ========================================== */
 
 .admin-role-switch {
     width: 2.75rem !important;
@@ -148,6 +713,22 @@ footer {
         cursor: not-allowed;
     }
 
-.user-action-column {
-    min-width: 135px;
+
+/* ==========================================
+   REDUCED MOTION ACCESSIBILITY
+   ========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .card-image-option {
+        transition: none;
+    }
+
+    html {
+        scroll-behavior: auto;
+    }
+}
+
+.navbar-brand {
+    color: var(--bs-body-color) !important;
 }

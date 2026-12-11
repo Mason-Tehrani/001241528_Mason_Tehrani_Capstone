@@ -6,7 +6,9 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Cryptography;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Threading.RateLimiting;
 using static System.Net.WebRequestMethods;
 
@@ -72,11 +74,33 @@ namespace _001241528_Mason_Tehrani_Capstone
                 options.Cookie.SameSite = SameSiteMode.Lax;
             });
 
+            // Configure HTTP Strict Transport Security
+            builder.Services.AddHsts(options =>
+            {
+                options.Preload = false;
+                options.IncludeSubDomains = false;
+
+                options.MaxAge = builder.Environment.IsDevelopment()
+                    ? TimeSpan.FromMinutes(5)
+                    : TimeSpan.FromDays(365);
+
+                // Allow HSTS on localhost during development
+                if (builder.Environment.IsDevelopment())
+                {
+                    options.ExcludedHosts.Clear();
+                }
+            });
+
             var app = builder.Build();
 
             // HTTP response security headers
                 app.Use(async (context, next) =>
                 {
+                    // Generate the nonce before Razor renders the response so views can use it.
+                    var nonce = Convert.ToBase64String(
+                        RandomNumberGenerator.GetBytes(32));
+                    context.Items["CspNonce"] = nonce;
+
                    context.Response.OnStarting(() =>
                    {
                        // Prevent clickjacking
@@ -98,8 +122,8 @@ namespace _001241528_Mason_Tehrani_Capstone
                        // Content Security Policy
                        context.Response.Headers["Content-Security-Policy"] =
                            "default-src 'self'; " +
-                           "script-src 'self' 'unsafe-inline'; " +
-                           "style-src 'self' 'unsafe-inline'; " +
+                           $"script-src 'self' 'nonce-{nonce}'; " +
+                           $"style-src 'self' 'nonce-{nonce}'; " +
                            "img-src 'self' https://images.ygoprodeck.com data:; " +
                            "font-src 'self'; " +
                            "connect-src 'self'; " +
@@ -134,9 +158,10 @@ namespace _001241528_Mason_Tehrani_Capstone
             else
             {
                 app.UseExceptionHandler("/Home/Error");
-                app.UseHsts();
+
             }
 
+            app.UseHsts();
             app.UseHttpsRedirection();
             app.UseStaticFiles();
 

@@ -110,24 +110,28 @@
 
     </div>
 
-    <!-- RIGHT SIDE: SELECTED CARD IMAGE -->
-    <div class="col-md-8">
+   <!-- RIGHT SIDE: SELECTED CARD IMAGE -->
+<div class="col-md-8">
 
-        <h4>Card Image</h4>
+    <h4>Card Image</h4>
 
-        @if (!string.IsNullOrWhiteSpace(ViewBag.ImageUrl as string))
-        {
-            <img src="@ViewBag.ImageUrl"
-                 alt="@(ViewBag.CardName ?? "Card Image")"
-                 class="card-details-image" />
-        }
-        else
-        {
-            <p class="text-muted">
-                No image available for this card.
-            </p>
-        }
+    @if (!string.IsNullOrWhiteSpace(ViewBag.ImageUrl as string))
+    {
+        var cardName = ViewBag.CardName ?? "Unknown Card";
+        var imageDescription = $"Card Name: {cardName} | Image ID: {Model.ImageId}";
 
-    </div>
+        <img src="@ViewBag.ImageUrl"
+             alt="@imageDescription"
+             title="@imageDescription"
+             class="card-details-image" />
+    }
+    else
+    {
+        <p class="text-muted">
+            No image available for this card.
+        </p>
+    }
+
+</div>
 
 </div>

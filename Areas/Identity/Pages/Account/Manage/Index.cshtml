@@ -26,6 +26,53 @@
     </div>
 </div>
 
+<div class="d-flex flex-wrap align-items-center gap-2">
+
+    <!-- Colour Theme -->
+    <div>
+        <label for="themeSelector" class="form-label">
+            Colour Theme
+        </label>
+
+        <select id="themeSelector"
+                class="form-select form-select-sm">
+
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+            <option value="high-contrast">High Contrast</option>
+
+        </select>
+    </div>
+
+    <!-- Font Size -->
+    <div>
+        <label for="fontSizeSelector" class="form-label">
+            Font Size
+        </label>
+
+        <select id="fontSizeSelector"
+                class="form-select form-select-sm">
+
+            <option value="100">100%</option>
+            <option value="125">125%</option>
+            <option value="150">150%</option>
+            <option value="175">175%</option>
+            <option value="200">200%</option>
+
+        </select>
+    </div>
+
+    <!-- Reset Accessibility Settings -->
+    <button type="button"
+            id="resetAccessibility"
+            class="btn btn-outline-secondary btn-sm">
+
+        Reset
+
+    </button>
+
+</div>
+
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
 }

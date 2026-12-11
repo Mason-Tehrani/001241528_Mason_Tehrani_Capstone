@@ -7,7 +7,7 @@
     string sortDirection = ViewBag.SortDirection ?? "desc";
     string searchString = ViewBag.SearchString ?? "";
 
-    string today = ViewBag.Today ?? DateTime.Today.ToString("yyyy-MM-dd");
+    string today = ViewBag.Today ?? DateTime.UtcNow.ToString("yyyy-MM-dd");
     string startDate = ViewBag.StartDate ?? "";
     string endDate = ViewBag.EndDate ?? "";
 
@@ -36,6 +36,17 @@
 <p class="text-muted">
     View entry logs for all users.
 </p>
+
+<!-- Time display toggle: affects display only; date filtering remains UTC. -->
+<div class="d-flex align-items-center gap-3 mb-3">
+    <label for="localTimeToggle" class="form-label mb-0">Display Time Zone:</label>
+    <div class="form-check form-switch mb-0">
+        <input class="form-check-input" type="checkbox" role="switch"
+               id="localTimeToggle" aria-label="Display entry dates in browser local time" />
+        <label class="form-check-label" for="localTimeToggle" id="timeZoneLabel">UTC</label>
+    </div>
+    <small class="text-muted" id="detectedTimeZone"></small>
+</div>
 
 <!-- Search and Date Filter Form -->
 
@@ -95,7 +106,7 @@
     <small class="text-muted">
         Select a start date to search for a single day.
         Select both dates to search within a date range.
-        Future dates are not permitted.
+        Future dates are not permitted. Date filters use UTC dates, regardless of display mode.
     </small>
 
     <!-- Date Validation Error -->
@@ -212,7 +223,11 @@
                 </td>
 
                 <td>
-                    @Html.DisplayFor(modelItem => item.EntryDate)
+                    <time class="entry-date"
+                          datetime="@item.EntryDate.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fff'Z'", System.Globalization.CultureInfo.InvariantCulture)"
+                          data-utc="@item.EntryDate.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fff'Z'", System.Globalization.CultureInfo.InvariantCulture)">
+                        @item.EntryDate.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss 'UTC'", System.Globalization.CultureInfo.InvariantCulture)
+                    </time>
                 </td>
 
                 <td>
@@ -410,3 +425,50 @@
         Back to Admin Management
     </a>
 </div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const toggle = document.getElementById("localTimeToggle");
+        const label = document.getElementById("timeZoneLabel");
+        const zoneDisplay = document.getElementById("detectedTimeZone");
+        const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+        const preferenceKey = "entryLogLocalTime";
+
+        try {
+            toggle.checked = localStorage.getItem(preferenceKey) === "true";
+        } catch { /* Keep UTC if storage is disabled. */ }
+
+        function renderDates() {
+            const local = toggle.checked;
+            label.textContent = local ? "Local Time" : "UTC";
+            zoneDisplay.textContent = local ? `(${zone})` : "";
+
+            const formatter = new Intl.DateTimeFormat(undefined, {
+                year: "numeric",
+                month: "2-digit",
+                day: "2-digit",
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit",
+                hour12: true,
+                timeZone: local ? zone : "UTC",
+                timeZoneName: "short"
+            });
+
+            document.querySelectorAll(".entry-date").forEach(el => {
+                const value = new Date(el.dataset.utc);
+                el.textContent = Number.isNaN(value.getTime())
+                    ? "Invalid Date"
+                    : formatter.format(value);
+            });
+        }
+
+        toggle.addEventListener("change", function () {
+            try { localStorage.setItem(preferenceKey, String(toggle.checked)); }
+            catch { /* Toggle still works without persistent storage. */ }
+            renderDates();
+        });
+
+        renderDates();
+    });
+</script>

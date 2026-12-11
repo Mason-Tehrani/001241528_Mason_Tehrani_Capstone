@@ -3,6 +3,8 @@
 @{
     ViewData["Title"] = "My Entry Logs";
 
+
+
     string currentSort = ViewBag.CurrentSort ?? "EntryDate";
     string sortDirection = ViewBag.SortDirection ?? "desc";
     string searchString = ViewBag.SearchString ?? "";
@@ -30,6 +32,32 @@
 }
 
 <h1>My Entry Logs</h1>
+
+
+<div class="d-flex align-items-center gap-3 mb-3">
+
+    <label class="form-label mb-0">
+        Display Time Zone:
+    </label>
+
+    <div class="form-check form-switch mb-0">
+        <input class="form-check-input"
+               type="checkbox"
+               role="switch"
+               id="localTimeToggle"
+               aria-label="Display dates in local time">
+
+        <label class="form-check-label"
+               for="localTimeToggle"
+               id="timeZoneLabel">
+            UTC
+        </label>
+    </div>
+
+    <small class="text-muted" id="detectedTimeZone"></small>
+
+</div>
+
 
 <!-- Search and Date Filter Form -->
 
@@ -196,7 +224,9 @@
                 </td>
 
                 <td>
-                    @Html.DisplayFor(modelItem => item.EntryDate)
+                    <span class="entry-date"
+                          data-utc="@item.EntryDate.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fff'Z'", System.Globalization.CultureInfo.InvariantCulture)">
+                    </span>
                 </td>
 
                 <td>
@@ -380,4 +410,85 @@
     <p class="text-center text-muted">
         Page @currentPage of @totalPages
     </p>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const toggle = document.getElementById("localTimeToggle");
+            const timeZoneLabel = document.getElementById("timeZoneLabel");
+            const detectedTimeZone = document.getElementById("detectedTimeZone");
+
+            const browserTimeZone =
+                Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+            // Restore previously selected preference
+            let useLocalTime = false;
+
+            try {
+                useLocalTime =
+                    localStorage.getItem("entryLogLocalTime") === "true";
+            } catch {
+                // Continue with UTC if browser storage is unavailable
+            }
+
+            toggle.checked = useLocalTime;
+
+            function updateTimes() {
+
+                const useLocal = toggle.checked;
+
+                timeZoneLabel.textContent =
+                    useLocal ? "Local Time" : "UTC";
+
+                detectedTimeZone.textContent =
+                    useLocal ? `(${browserTimeZone})` : "";
+
+                const formatter = new Intl.DateTimeFormat(
+                    undefined,
+                    {
+                        year: "numeric",
+                        month: "2-digit",
+                        day: "2-digit",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        second: "2-digit",
+                        hour12: true,
+                        timeZone: useLocal ? browserTimeZone : "UTC",
+                        timeZoneName: "short"
+                    }
+                );
+
+                document.querySelectorAll(".entry-date")
+                    .forEach(function (element) {
+
+                        const utcValue = element.dataset.utc;
+                        const date = new Date(utcValue);
+
+                        if (Number.isNaN(date.getTime())) {
+                            element.textContent = "Invalid Date";
+                            return;
+                        }
+
+                        element.textContent =
+                            formatter.format(date);
+                    });
+            }
+
+            toggle.addEventListener("change", function () {
+
+                try {
+                    localStorage.setItem(
+                        "entryLogLocalTime",
+                        toggle.checked.toString()
+                    );
+                } catch {
+                    // Toggle still works without saved preference
+                }
+
+                updateTimes();
+            });
+
+            updateTimes();
+        });
+    </script>
 }

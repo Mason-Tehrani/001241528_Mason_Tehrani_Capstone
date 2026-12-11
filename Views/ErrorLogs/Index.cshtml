@@ -1,48 +1,241 @@
 @model IEnumerable<_001241528_Mason_Tehrani_Capstone.Models.ErrorLog>
+@using System.Globalization
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Error Logs";
+    string currentSort = ViewBag.CurrentSort ?? "EntryDate";
+    string sortDirection = ViewBag.SortDirection ?? "desc";
+    string searchString = ViewBag.SearchString ?? "";
+    string startDate = ViewBag.StartDate ?? "";
+    string endDate = ViewBag.EndDate ?? "";
+    string today = ViewBag.Today ?? DateTime.UtcNow.ToString("yyyy-MM-dd");
+    int currentPage = ViewBag.CurrentPage ?? 1;
+    int totalPages = ViewBag.TotalPages ?? 0;
+    int totalItems = ViewBag.TotalItems ?? 0;
+    int pageSize = ViewBag.PageSize ?? 10;
+    int firstItem = totalItems == 0 ? 0 : (currentPage - 1) * pageSize + 1;
+    int lastItem = Math.Min(currentPage * pageSize, totalItems);
+    int startPage = Math.Max(1, currentPage - 2);
+    int endPage = Math.Min(totalPages, currentPage + 2);
+
+    string[] columns = { "Message", "EntryDate", "ErrorCode", "ErrorMsg" };
+    string[] headers = { "Message", "Entry Date", "Error Code", "Error Message" };
 }
 
-<h1>Index</h1>
+<h1>Error Logs</h1>
+<p class="text-muted">Search, filter and review application errors.</p>
 
-<table class="table">
-    <thead>
-        <tr>
-            <th>
-                @Html.DisplayNameFor(model => model.Message)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.EntryDate)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.ErrorCode)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.ErrorMsg)
-            </th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-@foreach (var item in Model) {
-        <tr>
-            <td>
-                @Html.DisplayFor(model => item.Message)
-            </td>
-            <td>
-                @Html.DisplayFor(model => item.EntryDate)
-            </td>
-            <td>
-                @Html.DisplayFor(model => item.ErrorCode)
-            </td>
-            <td>
-                @Html.DisplayFor(model => item.ErrorMsg)
-            </td>
-            <td>
-                <a asp-action="Details" asp-route-id="@item.ErrorId">Details</a> 
-            </td>
-        </tr>
+<div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
+    <label class="form-label mb-0" for="localTimeToggle">Display Time Zone:</label>
+    <div class="form-check form-switch mb-0">
+        <input class="form-check-input" type="checkbox" role="switch" id="localTimeToggle" />
+        <label class="form-check-label" for="localTimeToggle" id="timeZoneLabel">UTC</label>
+    </div>
+    <small class="text-muted" id="detectedTimeZone"></small>
+</div>
+
+<form asp-controller="ErrorLogs" asp-action="Index" method="get" class="mb-3">
+    <input type="hidden" name="sortColumn" value="@currentSort" />
+    <input type="hidden" name="sortDirection" value="@sortDirection" />
+    <input type="hidden" name="page" value="1" />
+    <div class="row g-3 mb-2">
+        <div class="col-md-4">
+            <label for="startDate" class="form-label">Start Date (UTC)</label>
+            <input class="form-control" type="date" id="startDate" name="startDate"
+                   value="@startDate" max="@today" />
+        </div>
+        <div class="col-md-4">
+            <label for="endDate" class="form-label">End Date (Optional, UTC)</label>
+            <input class="form-control" type="date" id="endDate" name="endDate"
+                   value="@endDate" max="@today" />
+        </div>
+    </div>
+    <small class="text-muted d-block mb-2">
+        A start date alone selects one UTC day. Both dates select an inclusive UTC date range.
+        The local-time toggle changes displayed timestamps, not these filters.
+    </small>
+    @if (ViewBag.DateError != null)
+    {
+        <div class="alert alert-danger">@ViewBag.DateError</div>
+    }
+    @if (ViewBag.SearchError != null)
+    {
+        <div class="alert alert-danger">@ViewBag.SearchError</div>
+    }
+    <div class="input-group mt-2">
+        <input type="search" class="form-control" name="searchString"
+               value="@searchString" minlength="3"
+               placeholder="Search message, error code or error message (3+ characters)"
+               aria-label="Search error logs" />
+        <button type="submit" class="btn btn-primary">Search</button>
+        <a asp-controller="ErrorLogs" asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+    </div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-striped table-hover">
+        <thead>
+            <tr>
+                @for (int i = 0; i < columns.Length; i++)
+                {
+                    string column = columns[i];
+                    string nextDirection = currentSort == column && sortDirection == "asc"
+                        ? "desc" : "asc";
+                    <th scope="col">
+                        <a asp-controller="ErrorLogs" asp-action="Index"
+                           asp-route-sortColumn="@column"
+                           asp-route-sortDirection="@nextDirection"
+                           asp-route-searchString="@searchString"
+                           asp-route-startDate="@startDate"
+                           asp-route-endDate="@endDate"
+                           asp-route-page="1"
+                           class="text-decoration-none text-dark">
+                            @headers[i]
+                            @if (currentSort == column)
+                            {
+                                <span aria-hidden="true">@(sortDirection == "asc" ? "▲" : "▼")</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted" aria-hidden="true">↕</span>
+                            }
+                        </a>
+                    </th>
+                }
+                <th scope="col">Details</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td>@item.Message</td>
+                    <td>
+                        <time class="error-entry-date"
+                              datetime="@item.EntryDate.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fff'Z'", CultureInfo.InvariantCulture)">
+                            @item.EntryDate.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss 'UTC'", CultureInfo.InvariantCulture)
+                        </time>
+                    </td>
+                    <td>@item.ErrorCode</td>
+                    <td>@item.ErrorMsg</td>
+                    <td>
+                        <a asp-controller="ErrorLogs" asp-action="Details"
+                           asp-route-errorid="@item.ErrorId">Details</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (!Model.Any())
+{
+    <p class="text-muted">No error logs found.</p>
 }
-    </tbody>
-</table>
+
+<p class="text-muted">Showing @firstItem–@lastItem of @totalItems error logs</p>
+
+@if (totalPages > 1)
+{
+    <nav aria-label="Error log pagination">
+        <ul class="pagination justify-content-center flex-wrap">
+            <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                @if (currentPage == 1) { <span class="page-link">First</span> }
+                else
+                {
+                    <a class="page-link" asp-action="Index" asp-route-page="1"
+                       asp-route-sortColumn="@currentSort" asp-route-sortDirection="@sortDirection"
+                       asp-route-searchString="@searchString" asp-route-startDate="@startDate"
+                       asp-route-endDate="@endDate">First</a>
+                }
+            </li>
+            <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                @if (currentPage == 1) { <span class="page-link">Previous</span> }
+                else
+                {
+                    <a class="page-link" asp-action="Index" asp-route-page="@(currentPage - 1)"
+                       asp-route-sortColumn="@currentSort" asp-route-sortDirection="@sortDirection"
+                       asp-route-searchString="@searchString" asp-route-startDate="@startDate"
+                       asp-route-endDate="@endDate">Previous</a>
+                }
+            </li>
+            @for (int p = startPage; p <= endPage; p++)
+            {
+                <li class="page-item @(p == currentPage ? "active" : "")">
+                    @if (p == currentPage)
+                    {
+                        <span class="page-link" aria-current="page">@p</span>
+                    }
+                    else
+                    {
+                        <a class="page-link" asp-action="Index" asp-route-page="@p"
+                           asp-route-sortColumn="@currentSort" asp-route-sortDirection="@sortDirection"
+                           asp-route-searchString="@searchString" asp-route-startDate="@startDate"
+                           asp-route-endDate="@endDate">@p</a>
+                    }
+                </li>
+            }
+            <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                @if (currentPage == totalPages) { <span class="page-link">Next</span> }
+                else
+                {
+                    <a class="page-link" asp-action="Index" asp-route-page="@(currentPage + 1)"
+                       asp-route-sortColumn="@currentSort" asp-route-sortDirection="@sortDirection"
+                       asp-route-searchString="@searchString" asp-route-startDate="@startDate"
+                       asp-route-endDate="@endDate">Next</a>
+                }
+            </li>
+            <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                @if (currentPage == totalPages) { <span class="page-link">Last</span> }
+                else
+                {
+                    <a class="page-link" asp-action="Index" asp-route-page="@totalPages"
+                       asp-route-sortColumn="@currentSort" asp-route-sortDirection="@sortDirection"
+                       asp-route-searchString="@searchString" asp-route-startDate="@startDate"
+                       asp-route-endDate="@endDate">Last</a>
+                }
+            </li>
+        </ul>
+    </nav>
+    <p class="text-center text-muted">Page @currentPage of @totalPages</p>
+}
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const toggle = document.getElementById("localTimeToggle");
+            const label = document.getElementById("timeZoneLabel");
+            const zoneDisplay = document.getElementById("detectedTimeZone");
+            const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+            try {
+                toggle.checked = localStorage.getItem("errorLogsLocalTime") === "true";
+            } catch { /* browser storage may be disabled */ }
+
+            function renderDates() {
+                const local = toggle.checked;
+                label.textContent = local ? "Local Time" : "UTC";
+                zoneDisplay.textContent = local ? `(${zone})` : "";
+                const formatter = new Intl.DateTimeFormat(undefined, {
+                    year: "numeric", month: "2-digit", day: "2-digit",
+                    hour: "2-digit", minute: "2-digit", second: "2-digit",
+                    hour12: true, timeZone: local ? zone : "UTC",
+                    timeZoneName: "short"
+                });
+                document.querySelectorAll(".error-entry-date").forEach(element => {
+                    const timestamp = new Date(element.dateTime);
+                    if (!Number.isNaN(timestamp.getTime()))
+                        element.textContent = formatter.format(timestamp);
+                });
+            }
+
+            toggle.addEventListener("change", () => {
+                try {
+                    localStorage.setItem("errorLogsLocalTime", String(toggle.checked));
+                } catch { /* toggle still works without storage */ }
+                renderDates();
+            });
+            renderDates();
+        });
+    </script>
+}

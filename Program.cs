@@ -98,7 +98,7 @@ namespace _001241528_Mason_Tehrani_Capstone
                        // Content Security Policy
                        context.Response.Headers["Content-Security-Policy"] =
                            "default-src 'self'; " +
-                           "script-src 'self'; " +
+                           "script-src 'self' 'unsafe-inline'; " +
                            "style-src 'self' 'unsafe-inline'; " +
                            "img-src 'self' https://images.ygoprodeck.com data:; " +
                            "font-src 'self'; " +

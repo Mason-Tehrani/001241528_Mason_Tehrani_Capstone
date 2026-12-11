@@ -13,9 +13,11 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.WebUtilities;
 using _001241528_Mason_Tehrani_Capstone.Data;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace _001241528_Mason_Tehrani_Capstone.Areas.Identity.Pages.Account;
 
+[EnableRateLimiting("ForgotPasswordPolicy")]
 public class ForgotPasswordModel : PageModel
 {
     private readonly UserManager<ApplicationUser> _userManager;

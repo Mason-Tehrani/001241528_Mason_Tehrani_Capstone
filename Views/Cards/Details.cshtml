@@ -7,7 +7,8 @@
 
     var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-    bool isOwner = Guid.TryParse(userId, out Guid currentUserId)
+    bool isOwner = User.Identity?.IsAuthenticated == true
+        && Guid.TryParse(userId, out Guid currentUserId)
         && currentUserId == Model.UserAccountId;
 }
 
@@ -107,24 +108,25 @@
 
         </div>
 
-        <!-- Navigation Buttons -->
-        <div class="mt-3">
+       <!-- Navigation Buttons -->
+<div class="mt-3">
 
-            @if (isOwner)
-            {
-                <a asp-action="Edit"
-                   asp-route-cardentryid="@Model.CardEntryId"
-                   class="btn btn-primary">
-                    Edit
-                </a>
-            }
+    @if (isOwner)
+    {
+        <a asp-action="Edit"
+           asp-route-cardentryid="@Model.CardEntryId"
+           class="btn btn-primary">
+            Edit
+        </a>
+    }
 
-            <a asp-action="Index"
-               class="btn btn-secondary">
-                Back to List
-            </a>
+    <a asp-controller="Cards"
+       asp-action="@(isOwner ? "MyCards" : "Index")"
+       class="btn btn-secondary">
+        Back to List
+    </a>
 
-        </div>
+</div>
 
     </div>
 

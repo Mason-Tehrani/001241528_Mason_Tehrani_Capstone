@@ -3,6 +3,7 @@ using _001241528_Mason_Tehrani_Capstone.HelperMethods;
 using _001241528_Mason_Tehrani_Capstone.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using System.Net.Http.Json;
 using System.Security.Claims;
@@ -166,7 +167,11 @@ namespace _001241528_Mason_Tehrani_Capstone.Controllers
             return NotFound();
         }
 
+        //
+
+
         [HttpGet("SetList")]
+        [EnableRateLimiting("YGOPROPolicy")]
         public async Task<ActionResult<List<SetListDto>>> SetList()
         {
             HttpResponseMessage response = await _client.GetAsync(YgoProUrl);
@@ -207,6 +212,7 @@ namespace _001241528_Mason_Tehrani_Capstone.Controllers
         }
 
         [HttpGet("RarityList")]
+        [EnableRateLimiting("YGOPROPolicy")]
         public async Task<ActionResult<List<string>>> RarityList()
         {
             HttpResponseMessage response = await _client.GetAsync(YgoProUrl);
@@ -276,6 +282,7 @@ namespace _001241528_Mason_Tehrani_Capstone.Controllers
 
         [HttpPost("ImportCards")]
         [Authorize(Roles = "Admin")]
+        [EnableRateLimiting("YGOPROPolicy")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Import()
         {

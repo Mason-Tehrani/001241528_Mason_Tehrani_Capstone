@@ -4,6 +4,10 @@ using _001241528_Mason_Tehrani_Capstone.HelperMethods;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
+using System.Security.Claims;
+
 namespace _001241528_Mason_Tehrani_Capstone
 {
     public class Program
@@ -26,9 +30,12 @@ namespace _001241528_Mason_Tehrani_Capstone
             //needed for YGOPRO API calls
             builder.Services.AddHttpClient();
 
-            //allow me to use the folderi made more misc methods
+            //allow me to use the folder made more misc methods
             builder.Services.AddScoped<EntryLogger>();
             builder.Services.AddScoped<ErrorLogger>();
+
+            // Add rate limiting
+            builder.Services.AddCustomRateLimiting();
 
             var app = builder.Build();
 
@@ -60,6 +67,8 @@ namespace _001241528_Mason_Tehrani_Capstone
 
             app.UseAuthentication();
             app.UseAuthorization();
+
+            app.UseRateLimiter();
 
             app.MapControllerRoute(
                 name: "default",

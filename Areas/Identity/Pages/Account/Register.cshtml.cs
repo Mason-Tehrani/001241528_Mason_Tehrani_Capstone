@@ -18,9 +18,11 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
 using _001241528_Mason_Tehrani_Capstone.Data;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace _001241528_Mason_Tehrani_Capstone.Areas.Identity.Pages.Account;
 
+[EnableRateLimiting("RegisterPolicy")]
 public class RegisterModel : PageModel
 {
     private readonly SignInManager<ApplicationUser> _signInManager;

@@ -1,12 +1,17 @@
 using _001241528_Mason_Tehrani_Capstone.Data;
 using _001241528_Mason_Tehrani_Capstone.Helper_Methods;
 using _001241528_Mason_Tehrani_Capstone.HelperMethods;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
-
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using System.Threading.RateLimiting;
+using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
+using System.Threading.RateLimiting;
+using static System.Net.WebRequestMethods;
+
+
+
 
 namespace _001241528_Mason_Tehrani_Capstone
 {
@@ -37,7 +42,82 @@ namespace _001241528_Mason_Tehrani_Capstone
             // Add rate limiting
             builder.Services.AddCustomRateLimiting();
 
+            //  Kestrel server identification
+            builder.WebHost.ConfigureKestrel(options =>
+            {
+                options.AddServerHeader = false;
+            });
+
+            //  authentication cookie
+            builder.Services.ConfigureApplicationCookie(options =>
+            {
+                options.Cookie.HttpOnly = true;
+                options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                options.Cookie.SameSite = SameSiteMode.Lax;
+            });
+
+            //   anti-forgery cookie
+            builder.Services.AddAntiforgery(options =>
+            {
+                options.Cookie.HttpOnly = true;
+                options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                options.Cookie.SameSite = SameSiteMode.Strict;
+            });
+
+            //   temporary data cookie
+            builder.Services.Configure<CookieTempDataProviderOptions>(options =>
+            {
+                options.Cookie.HttpOnly = true;
+                options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                options.Cookie.SameSite = SameSiteMode.Lax;
+            });
+
             var app = builder.Build();
+
+            // HTTP response security headers
+                app.Use(async (context, next) =>
+                {
+                   context.Response.OnStarting(() =>
+                   {
+                       // Prevent clickjacking
+                       context.Response.Headers["X-Frame-Options"] =
+                           "DENY";
+
+                       // Prevent MIME-type sniffing
+                       context.Response.Headers["X-Content-Type-Options"] =
+                           "nosniff";
+
+                       // Restrict information sent to external websites
+                       context.Response.Headers["Referrer-Policy"] =
+                           "strict-origin-when-cross-origin";
+
+                       // Disable unnecessary browser capabilities
+                       context.Response.Headers["Permissions-Policy"] =
+                           "camera=(), microphone=(), geolocation=()";
+
+                       // Content Security Policy
+                       context.Response.Headers["Content-Security-Policy"] =
+                           "default-src 'self'; " +
+                           "script-src 'self'; " +
+                           "style-src 'self' 'unsafe-inline'; " +
+                           "img-src 'self' https://images.ygoprodeck.com data:; " +
+                           "font-src 'self'; " +
+                           "connect-src 'self'; " +
+                           "object-src 'none'; " +
+                           "frame-src 'none'; " +
+                           "frame-ancestors 'none'; " +
+                           "base-uri 'self'; " +
+                           "form-action 'self';";
+
+                       // Remove unnecessary server information
+                       context.Response.Headers.Remove("X-Powered-By");
+                       context.Response.Headers.Remove("Server");
+
+                       return Task.CompletedTask;
+                   });
+
+                   await next();
+                });
 
             using (var scope = app.Services.CreateScope())
             {
@@ -54,12 +134,31 @@ namespace _001241528_Mason_Tehrani_Capstone
             else
             {
                 app.UseExceptionHandler("/Home/Error");
-                // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
                 app.UseHsts();
             }
 
             app.UseHttpsRedirection();
             app.UseStaticFiles();
+
+            //  Prevent caching of dynamic application responses
+            app.Use(async (context, next) =>
+            {
+                context.Response.OnStarting(() =>
+                {
+                    context.Response.Headers["Cache-Control"] =
+                        "no-store, no-cache, must-revalidate, private";
+
+                    context.Response.Headers["Pragma"] =
+                        "no-cache";
+
+                    context.Response.Headers["Expires"] =
+                        "0";
+
+                    return Task.CompletedTask;
+                });
+
+                await next();
+            });
 
             app.UseRouting();
 

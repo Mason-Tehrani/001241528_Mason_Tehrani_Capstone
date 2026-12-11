@@ -7,45 +7,6 @@
 <h1>Create Card</h1>
 <hr />
 
-<style>
-    .card-search-results {
-        max-height: 250px;
-        overflow-y: auto;
-        width: 100%;
-        z-index: 1000;
-    }
-
-    .card-image-container {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 15px;
-    }
-
-    .card-image-option {
-        width: 150px;
-        padding: 5px;
-        background-color: transparent;
-        border: 3px solid transparent;
-        border-radius: 8px;
-        cursor: pointer;
-        transition: border-color 0.2s;
-    }
-
-    .card-image-option:hover {
-        border-color: #adb5bd;
-    }
-
-    .card-image-option.selected {
-        border-color: #0d6efd;
-        box-shadow: 0 0 8px rgba(13, 110, 253, 0.5);
-    }
-
-    .card-image-option img {
-        width: 100%;
-        display: block;
-        border-radius: 4px;
-    }
-</style>
 
 <form asp-action="Create" method="post" id="createCardForm">
 

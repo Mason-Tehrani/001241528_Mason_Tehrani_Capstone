@@ -5,6 +5,7 @@
     ViewData["Title"] = "Cards";
 
     var userNames = ViewBag.UserNames as Dictionary<Guid, string>;
+    var cardNames = ViewBag.CardNames as Dictionary<long, string>;
     var rarityNames = ViewBag.RarityNames as Dictionary<int, string>;
     var qualityNames = ViewBag.QualityNames as Dictionary<int, string>;
 
@@ -22,6 +23,7 @@
 
     string[] columns = {
         "UserName",
+        "CardName",
         "CardRarity",
         "CardQuality",
         "CardQuantity",
@@ -32,6 +34,7 @@
 
     string[] headers = {
         "User Name",
+        "Card Name",
         "Card Rarity",
         "Card Quality",
         "Quantity",
@@ -151,6 +154,15 @@
                           out var username)
                         ? username
                         : "Unknown User")
+                </td>
+
+                <td>
+                    @(cardNames != null &&
+                      cardNames.TryGetValue(
+                          item.YgoProId,
+                          out var cardName)
+                        ? cardName
+                        : "Unknown Card")
                 </td>
 
                 <td>

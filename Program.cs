@@ -46,8 +46,7 @@ namespace _001241528_Mason_Tehrani_Capstone
             builder.Services.AddScoped<EntryLogger>();
             builder.Services.AddScoped<ErrorLogger>();
 
-            // Add rate limiting
-            builder.Services.AddCustomRateLimiting();
+            builder.Services.ConfigureRateLimiting(builder.Environment);
 
             //  Kestrel server identification
             builder.WebHost.ConfigureKestrel(options =>
@@ -94,6 +93,41 @@ namespace _001241528_Mason_Tehrani_Capstone
                 {
                     options.ExcludedHosts.Clear();
                 }
+            });
+
+            builder.Services.ConfigureApplicationCookie(options =>
+            {
+                var originalLoginRedirect =
+                    options.Events.OnRedirectToLogin;
+
+                var originalAccessDeniedRedirect =
+                    options.Events.OnRedirectToAccessDenied;
+
+                options.Events.OnRedirectToLogin = context =>
+                {
+                    if (context.Request.Path.StartsWithSegments("/api"))
+                    {
+                        context.Response.StatusCode =
+                            StatusCodes.Status401Unauthorized;
+
+                        return Task.CompletedTask;
+                    }
+
+                    return originalLoginRedirect(context);
+                };
+
+                options.Events.OnRedirectToAccessDenied = context =>
+                {
+                    if (context.Request.Path.StartsWithSegments("/api"))
+                    {
+                        context.Response.StatusCode =
+                            StatusCodes.Status403Forbidden;
+
+                        return Task.CompletedTask;
+                    }
+
+                    return originalAccessDeniedRedirect(context);
+                };
             });
 
             var app = builder.Build();

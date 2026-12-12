@@ -59,7 +59,7 @@
 							</a>
 						</li>
 
-						@if (User.Identity?.IsAuthenticated == true && (User.IsInRole("Admin" || User.IsInRole("Collector")))
+						@if (User.Identity?.IsAuthenticated == true && (User.IsInRole("Admin") || User.IsInRole("Collector")))
 						{
 							<li class="nav-item">
 								<a class="nav-link text-dark"

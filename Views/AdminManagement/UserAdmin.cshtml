@@ -51,8 +51,7 @@
 <!-- SEARCH FORM -->
 <!-- ========================================== -->
 
-<form asp-controller="AdminManagement"
-      asp-action="UserAdmin"
+<form asp-route="AdminUsers"
       method="get"
       class="mb-3">
 
@@ -83,8 +82,7 @@
             Search
         </button>
 
-        <a asp-controller="AdminManagement"
-           asp-action="UserAdmin"
+        <a asp-route="AdminUsers"
            asp-route-sortColumn="@currentSort"
            asp-route-sortDirection="@sortDirection"
            class="btn btn-outline-secondary">
@@ -172,8 +170,7 @@
 
                     <th>
 
-                        <a asp-controller="AdminManagement"
-                           asp-action="UserAdmin"
+                        <a asp-route="AdminUsers"
                            asp-route-sortColumn="@column"
                            asp-route-sortDirection="@nextDirection"
                            asp-route-searchString="@searchString"
@@ -432,8 +429,7 @@
                 else
                 {
                     <a class="page-link"
-                       asp-controller="AdminManagement"
-                       asp-action="UserAdmin"
+                       asp-route="AdminUsers"
                        asp-route-page="1"
                        asp-route-sortColumn="@currentSort"
                        asp-route-sortDirection="@sortDirection"
@@ -458,8 +454,7 @@
                 else
                 {
                     <a class="page-link"
-                       asp-controller="AdminManagement"
-                       asp-action="UserAdmin"
+                       asp-route="AdminUsers"
                        asp-route-page="@(currentPage - 1)"
                        asp-route-sortColumn="@currentSort"
                        asp-route-sortDirection="@sortDirection"
@@ -491,8 +486,7 @@
                     else
                     {
                         <a class="page-link"
-                           asp-controller="AdminManagement"
-                           asp-action="UserAdmin"
+                           asp-route="AdminUsers"
                            asp-route-page="@i"
                            asp-route-sortColumn="@currentSort"
                            asp-route-sortDirection="@sortDirection"
@@ -518,8 +512,7 @@
                 else
                 {
                     <a class="page-link"
-                       asp-controller="AdminManagement"
-                       asp-action="UserAdmin"
+                       asp-route="AdminUsers"
                        asp-route-page="@(currentPage + 1)"
                        asp-route-sortColumn="@currentSort"
                        asp-route-sortDirection="@sortDirection"
@@ -544,8 +537,7 @@
                 else
                 {
                     <a class="page-link"
-                       asp-controller="AdminManagement"
-                       asp-action="UserAdmin"
+                       asp-route="AdminUsers"
                        asp-route-page="@totalPages"
                        asp-route-sortColumn="@currentSort"
                        asp-route-sortDirection="@sortDirection"
@@ -820,8 +812,6 @@
             resultContainer.classList.add("d-none");
 
         });
-
-    });
 
     // ==========================================
 // HANDLE USER DELETION

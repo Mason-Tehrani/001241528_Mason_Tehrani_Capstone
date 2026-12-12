@@ -1255,3 +1255,8 @@ html[data-accessibility-theme="high-contrast"] .card-image-option {
 .ccd-hero:focus-within * {
     animation-play-state: paused;
 }
+
+table tbody td:focus-visible {
+    outline: 3px solid var(--bs-body-color);
+    outline-offset: -3px;
+}

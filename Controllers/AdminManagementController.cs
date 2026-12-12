@@ -73,13 +73,13 @@ namespace _001241528_Mason_Tehrani_Capstone.Controllers
                 .ToListAsync();
         }
 
-        [HttpGet("/admin-management-nav/users")]
+        [HttpGet("/admin-management-nav/users", Name = "AdminUsers")]
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> UserAdmin(
-    string sortColumn = "UserName",
-    string sortDirection = "asc",
-    int page = 1,
-    string searchString = "")
+            string sortColumn = "UserName",
+            string sortDirection = "asc",
+            int page = 1,
+            string searchString = "")
         {
             // ==========================================
             // LOAD ALL USERS

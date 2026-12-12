@@ -105,6 +105,19 @@ public class CardsController : Controller
         var cards = await query.ToListAsync();
 
         // ==========================================
+        // GET CARD NAMES FROM THE YGOPRO CATALOGUE
+        // ==========================================
+
+        var cardNames = await _context.YgoProCards
+            .AsNoTracking()
+            .Where(y => query.Any(c => c.YgoProId == y.Id))
+            .Select(y => new { y.Id, y.Name })
+            .ToDictionaryAsync(
+                y => (long)y.Id,
+                y => y.Name ?? "Unknown Card"
+            );
+
+        // ==========================================
         // GET USERNAMES
         // ==========================================
 
@@ -161,6 +174,13 @@ public class CardsController : Controller
 
                 userNames.GetValueOrDefault(
                     c.UserAccountId, "Unknown User")
+                    .Contains(searchString,
+                        StringComparison.OrdinalIgnoreCase)
+
+                ||
+
+                cardNames.GetValueOrDefault(
+                    c.YgoProId, "Unknown Card")
                     .Contains(searchString,
                         StringComparison.OrdinalIgnoreCase)
 
@@ -223,6 +243,14 @@ public class CardsController : Controller
                 : cards.OrderBy(c =>
                     userNames.GetValueOrDefault(c.UserAccountId, "")),
 
+            "CardName" => descending
+                ? cards.OrderByDescending(c =>
+                    cardNames.GetValueOrDefault(c.YgoProId, "Unknown Card"),
+                    StringComparer.OrdinalIgnoreCase)
+                : cards.OrderBy(c =>
+                    cardNames.GetValueOrDefault(c.YgoProId, "Unknown Card"),
+                    StringComparer.OrdinalIgnoreCase),
+
             "CardRarity" => descending
                 ? cards.OrderByDescending(c =>
                     rarityNames.GetValueOrDefault(c.CardRarityId, ""))
@@ -282,6 +310,7 @@ public class CardsController : Controller
         // ==========================================
 
         ViewBag.UserNames = userNames;
+        ViewBag.CardNames = cardNames;
         ViewBag.RarityNames = rarityNames;
         ViewBag.QualityNames = qualityNames;
 
@@ -588,18 +617,40 @@ public class CardsAPIController : ControllerBase
         _context = context;
     }
 
-    // GET: api/Card
-    [HttpGet]
-    public async Task<ActionResult<IEnumerable<Card>>> GetCard()
+    // Read-only response: existing card fields plus the catalogue name.
+    private IQueryable<CardApiResponse> WithCardNames(IQueryable<Card> cards)
     {
-        return await _context.Cards.ToListAsync();
+        return cards.AsNoTracking().Select(c => new CardApiResponse
+        {
+            CardEntryId = c.CardEntryId,
+            UserAccountId = c.UserAccountId,
+            CardTableId = c.CardTableId,
+            CardRarityId = c.CardRarityId,
+            CardQualityId = c.CardQualityId,
+            CardQuantity = c.CardQuantity,
+            YgoProId = c.YgoProId,
+            ImageId = c.ImageId,
+            SetCode = c.SetCode,
+            CardName = _context.YgoProCards
+                .Where(y => y.Id == c.YgoProId)
+                .Select(y => y.Name)
+                .FirstOrDefault() ?? "Unknown Card"
+        });
     }
 
-    // GET: api/Card/5
-    [HttpGet("{cardentryid}")]
-    public async Task<ActionResult<Card>> GetCard(System.Guid cardentryid)
+    // GET: api/CardsAPI
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<CardApiResponse>>> GetCard()
     {
-        var card = await _context.Cards.FindAsync(cardentryid);
+        return await WithCardNames(_context.Cards).ToListAsync();
+    }
+
+    // GET: api/CardsAPI/{cardentryid}
+    [HttpGet("{cardentryid}")]
+    public async Task<ActionResult<CardApiResponse>> GetCard(System.Guid cardentryid)
+    {
+        var card = await WithCardNames(_context.Cards)
+            .FirstOrDefaultAsync(c => c.CardEntryId == cardentryid);
 
         if (card == null)
         {
@@ -717,12 +768,16 @@ public class CardsAPIController : ControllerBase
     // POST: api/Card
     // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
     [HttpPost]
-    public async Task<ActionResult<Card>> PostCard(Card card)
+    public async Task<ActionResult<CardApiResponse>> PostCard(Card card)
     {
         _context.Cards.Add(card);
         await _context.SaveChangesAsync();
 
-        return CreatedAtAction("GetCard", new { cardentryid = card.CardEntryId }, card);
+        var response = await WithCardNames(_context.Cards)
+            .FirstAsync(c => c.CardEntryId == card.CardEntryId);
+
+        return CreatedAtAction(nameof(GetCard),
+            new { cardentryid = card.CardEntryId }, response);
     }
 
     // DELETE: api/Card/5
@@ -745,4 +800,20 @@ public class CardsAPIController : ControllerBase
     {
         return _context.Cards.Any(e => e.CardEntryId == cardentryid);
     }
+}
+
+
+// DTO for collection-card API responses. This is not an EF Core entity.
+public class CardApiResponse
+{
+    public Guid CardEntryId { get; set; }
+    public Guid UserAccountId { get; set; }
+    public int CardTableId { get; set; }
+    public int CardRarityId { get; set; }
+    public int CardQualityId { get; set; }
+    public int CardQuantity { get; set; }
+    public long YgoProId { get; set; }
+    public int ImageId { get; set; }
+    public string? SetCode { get; set; }
+    public string CardName { get; set; } = "Unknown Card";
 }

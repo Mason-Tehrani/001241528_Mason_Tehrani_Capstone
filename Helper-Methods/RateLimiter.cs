@@ -1,5 +1,8 @@
-﻿
-using Microsoft.AspNetCore.RateLimiting;
+﻿using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.DependencyInjection;
 using System.Security.Claims;
 using System.Threading.RateLimiting;
 
@@ -7,13 +10,11 @@ namespace _001241528_Mason_Tehrani_Capstone.HelperMethods
 {
     public static class RateLimiter
     {
-        public static IServiceCollection AddCustomRateLimiting(
-            this IServiceCollection services)
+        public static IServiceCollection ConfigureRateLimiting(
+            this IServiceCollection services,
+            IWebHostEnvironment environment)
         {
-            // Microsoft documentation:
-            // https://learn.microsoft.com/en-us/aspnet/core/performance/rate-limit
-            // https://learn.microsoft.com/en-us/aspnet/core/performance/rate-limit-samples?view=aspnetcore-11.0&viewFallbackFrom=aspnetcore-8.0
-
+            bool isTesting = environment.IsEnvironment("Testing");
 
             services.AddRateLimiter(options =>
             {
@@ -35,7 +36,7 @@ namespace _001241528_Mason_Tehrani_Capstone.HelperMethods
                             partitionKey: partitionKey,
                             factory: _ => new FixedWindowRateLimiterOptions
                             {
-                                PermitLimit = 100,
+                                PermitLimit = isTesting ? 10000 : 100,
                                 Window = TimeSpan.FromMinutes(1),
                                 QueueLimit = 0,
                                 AutoReplenishment = true
@@ -46,35 +47,35 @@ namespace _001241528_Mason_Tehrani_Capstone.HelperMethods
                 options.AddPolicy("LoginPolicy", context =>
                     CreatePostOnlyLimiter(
                         context,
-                        5,
+                        isTesting ? 1000 : 5,
                         TimeSpan.FromMinutes(1)));
 
                 // Registration rate limiter
                 options.AddPolicy("RegisterPolicy", context =>
                     CreatePostOnlyLimiter(
                         context,
-                        3,
+                        isTesting ? 1000 : 5,
                         TimeSpan.FromMinutes(5)));
 
                 // Forgot password rate limiter
                 options.AddPolicy("ForgotPasswordPolicy", context =>
                     CreatePostOnlyLimiter(
                         context,
-                        3,
+                        isTesting ? 1000 : 5,
                         TimeSpan.FromMinutes(5)));
 
                 // Reset password rate limiter
                 options.AddPolicy("ResetPasswordPolicy", context =>
                     CreatePostOnlyLimiter(
                         context,
-                        5,
+                        isTesting ? 1000 : 5,
                         TimeSpan.FromMinutes(5)));
 
-                // YGOPRO api rate limiter
+                // YGOPRO API rate limiter
                 options.AddPolicy("YGOPROPolicy", context =>
                     CreatePostOnlyLimiter(
                         context,
-                        20,
+                        isTesting ? 1000 : 20,
                         TimeSpan.FromMinutes(1)));
             });
 
@@ -87,7 +88,8 @@ namespace _001241528_Mason_Tehrani_Capstone.HelperMethods
             int permitLimit,
             TimeSpan window)
         {
-            // Do not apply the endpoint-specific rate limit to GET requests
+            // Do not apply endpoint-specific rate limits
+            // to non-POST requests
             if (!HttpMethods.IsPost(context.Request.Method))
             {
                 return RateLimitPartition.GetNoLimiter("non-post");

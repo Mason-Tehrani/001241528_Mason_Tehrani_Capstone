@@ -158,4 +158,48 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
+     document.querySelectorAll("table tbody td")
+        .forEach(function (cell) {
+
+            cell.tabIndex = 0;
+
+            cell.addEventListener("keydown", function (event) {
+
+                if (event.target !== cell) {
+                    return;
+                }
+
+                const row = cell.parentElement;
+                const index = cell.cellIndex;
+
+                let target = null;
+
+                switch (event.key) {
+
+                    case "ArrowRight":
+                        target = row.cells[index + 1];
+                        break;
+
+                    case "ArrowLeft":
+                        target = row.cells[index - 1];
+                        break;
+
+                    case "ArrowDown":
+                        target =
+                            row.nextElementSibling?.cells[index];
+                        break;
+
+                    case "ArrowUp":
+                        target =
+                            row.previousElementSibling?.cells[index];
+                        break;
+                }
+
+                if (target) {
+                    event.preventDefault();
+                    target.focus();
+                }
+            });
+        });
+
 });

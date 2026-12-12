@@ -3,7 +3,10 @@ using _001241528_Mason_Tehrani_Capstone.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Globalization;
+using Microsoft.AspNetCore.Authorization;
 
+
+[Authorize(Roles = "Admin")]
 public class ErrorLogsController : Controller
 {
     private readonly ApplicationDbContext _context;

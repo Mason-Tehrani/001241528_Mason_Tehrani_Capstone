@@ -108,35 +108,64 @@ public class LoginModel : PageModel
     {
         returnUrl ??= Url.Content("~/");
 
-        ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
+        ReturnUrl = returnUrl;
+
+        ExternalLogins = (await _signInManager
+            .GetExternalAuthenticationSchemesAsync()).ToList();
 
         if (ModelState.IsValid)
         {
-            // This doesn't count login failures towards account lockout
-            // To enable password failures to trigger account lockout, set lockoutOnFailure: true
-            var result = await _signInManager.PasswordSignInAsync(Input.Email, Input.Password, Input.RememberMe, lockoutOnFailure: false);
+            // Find the user by their email address
+            var user = await _signInManager.UserManager
+                .FindByEmailAsync(Input.Email.Trim());
+
+            if (user == null)
+            {
+                ModelState.AddModelError(
+                    string.Empty, "Invalid login attempt.");
+
+                return Page();
+            }
+
+            // Authenticate using the user object instead of the email
+            var result = await _signInManager.PasswordSignInAsync(
+                user,
+                Input.Password,
+                Input.RememberMe,
+                lockoutOnFailure: false);
+
             if (result.Succeeded)
             {
                 _logger.LogInformation("User logged in.");
                 return LocalRedirect(returnUrl);
             }
+
             if (result.RequiresTwoFactor)
             {
-                return RedirectToPage("./LoginWith2fa", new { ReturnUrl = returnUrl, RememberMe = Input.RememberMe });
+                return RedirectToPage("./LoginWith2fa", new
+                {
+                    ReturnUrl = returnUrl,
+                    RememberMe = Input.RememberMe
+                });
             }
+
             if (result.IsLockedOut)
             {
                 _logger.LogWarning("User account locked out.");
                 return RedirectToPage("./Lockout");
             }
-            else
+
+            if (result.IsNotAllowed)
             {
-                ModelState.AddModelError(string.Empty, "Invalid login attempt.");
-                return Page();
+                _logger.LogWarning("User sign-in is not allowed.");
             }
+
+            ModelState.AddModelError(
+                string.Empty, "Invalid login attempt.");
+
+            return Page();
         }
 
-        // If we got this far, something failed, redisplay form
         return Page();
     }
 }

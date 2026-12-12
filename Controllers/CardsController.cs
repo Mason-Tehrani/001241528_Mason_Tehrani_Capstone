@@ -401,7 +401,7 @@ public class CardsController : Controller
                 "Created a new card : " + card.CardEntryId
             );
 
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(MyCards));
         }
 
         await LoadDropdowns();
@@ -485,7 +485,7 @@ public class CardsController : Controller
                     "Edited an existing card : " + card.CardEntryId
                 );
 
-                return RedirectToAction(nameof(Index));
+                return RedirectToAction(nameof(MyCards));
             }
             catch (DbUpdateConcurrencyException)
             {

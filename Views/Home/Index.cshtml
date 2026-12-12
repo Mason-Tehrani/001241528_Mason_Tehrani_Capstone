@@ -1,8 +1,277 @@
-﻿@{
+﻿
+@{
     ViewData["Title"] = "Home Page";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome to the cardboard crack den</h1>
-   
+<div class="ccd-home">
+
+    <!-- HERO SECTION -->
+    <section class="ccd-hero">
+
+        <div class="ccd-hero-content">
+
+            <span class="ccd-eyebrow">
+                THE ULTIMATE COLLECTION EXPERIENCE
+            </span>
+
+            <h1>
+                Welcome to the
+                <span class="ccd-gradient-text">
+                    Cardboard Crack Den
+                </span>
+            </h1>
+
+            <p class="ccd-hero-description">
+                Every card has a story. Build, organize and manage
+                your Yu-Gi-Oh! collection, from your first common
+                card to your rarest collector's item.
+            </p>
+
+            <div class="ccd-hero-buttons">
+
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a asp-controller="Cards"
+                       asp-action="MyCards"
+                       class="ccd-button ccd-button-primary">
+                        My Collection &rarr;
+                    </a>
+
+                    <a asp-controller="Cards"
+                       asp-action="Create"
+                       class="ccd-button ccd-button-secondary">
+                        + Add a Card
+                    </a>
+                }
+                else
+                {
+                    <a asp-area="Identity"
+                       asp-page="/Account/Register"
+                       class="ccd-button ccd-button-primary">
+                        Start Collecting &rarr;
+                    </a>
+
+                    <a asp-area="Identity"
+                       asp-page="/Account/Login"
+                       class="ccd-button ccd-button-secondary">
+                        Sign In
+                    </a>
+                }
+
+            </div>
+
+        </div>
+
+        <!-- ANIMATED CARD GRAPHIC -->
+        <div class="ccd-card-display" aria-hidden="true">
+
+            <div class="ccd-orbit ccd-orbit-one"></div>
+            <div class="ccd-orbit ccd-orbit-two"></div>
+            <div class="ccd-card-glow"></div>
+
+            <!-- SPELL CARD -->
+            <div class="ccd-card ccd-spell-card">
+
+                <div class="ccd-card-name">
+                    SPELL CARD
+                </div>
+
+                <div class="ccd-card-art">
+                    <span>&#10022;</span>
+                </div>
+
+                <div class="ccd-card-type">
+                    [SPELL CARD]
+                </div>
+
+                <div class="ccd-card-description"></div>
+                <div class="ccd-card-description"></div>
+                <div class="ccd-card-description short"></div>
+
+            </div>
+
+            <!-- TRAP CARD -->
+            <div class="ccd-card ccd-trap-card">
+
+                <div class="ccd-card-name">
+                    TRAP CARD
+                </div>
+
+                <div class="ccd-card-art">
+                    <span>&#9672;</span>
+                </div>
+
+                <div class="ccd-card-type">
+                    [TRAP CARD]
+                </div>
+
+                <div class="ccd-card-description"></div>
+                <div class="ccd-card-description"></div>
+                <div class="ccd-card-description short"></div>
+
+            </div>
+
+            <!-- MONSTER CARD -->
+            <div class="ccd-card ccd-monster-card">
+
+                <div class="ccd-card-name">
+                    LEGENDARY MONSTER
+                </div>
+
+                <div class="ccd-card-stars">
+                    &#9733;&#9733;&#9733;&#9733;&#9733;&#9733;&#9733;&#9733;
+                </div>
+
+                <div class="ccd-card-art">
+                    <span>&#9822;</span>
+                </div>
+
+                <div class="ccd-card-type">
+                    [MONSTER / EFFECT]
+                </div>
+
+                <div class="ccd-card-description"></div>
+                <div class="ccd-card-description"></div>
+                <div class="ccd-card-description short"></div>
+
+                <div class="ccd-card-stats">
+                    ATK / 3000 &nbsp; DEF / 2500
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- FEATURES SECTION -->
+    <section class="ccd-features">
+
+        <div class="ccd-section-heading">
+
+            <span class="ccd-eyebrow">
+                BUILT FOR COLLECTORS
+            </span>
+
+            <h2>Your collection. Your way.</h2>
+
+            <p>
+                Everything you need to manage your collection
+                in one place.
+            </p>
+
+        </div>
+
+        <div class="ccd-feature-grid">
+
+            <article class="ccd-feature">
+
+                <div class="ccd-feature-icon">&#128451;</div>
+
+                <h3>Manage Your Collection</h3>
+
+                <p>
+                    Store and organize your cards in your own
+                    personal digital collection.
+                </p>
+
+                <a asp-controller="Cards"
+                   asp-action="MyCards">
+                    View my collection &rarr;
+                </a>
+
+            </article>
+
+            <article class="ccd-feature">
+
+                <div class="ccd-feature-icon">&#128269;</div>
+
+                <h3>Discover Cards</h3>
+
+                <p>
+                    Explore cards, discover different sets and
+                    find new additions to your collection.
+                </p>
+
+                <a asp-controller="Cards"
+                   asp-action="Index">
+                    Browse cards &rarr;
+                </a>
+
+            </article>
+
+            <article class="ccd-feature">
+
+                <div class="ccd-feature-icon">&#128142;</div>
+
+                <h3>Track Card Rarity</h3>
+
+                <p>
+                    Keep track of card rarities, conditions,
+                    quantities and individual set information.
+                </p>
+
+                <a asp-controller="Cards"
+                   asp-action="MyCards">
+                    Explore your cards &rarr;
+                </a>
+
+            </article>
+
+            <article class="ccd-feature">
+
+                <div class="ccd-feature-icon">&#10133;</div>
+
+                <h3>Grow Your Collection</h3>
+
+                <p>
+                    Found something new? Add your latest cards
+                    and keep your collection up to date.
+                </p>
+
+                <a asp-controller="Cards"
+                   asp-action="Create">
+                    Add a card &rarr;
+                </a>
+
+            </article>
+
+        </div>
+
+    </section>
+
+    <!-- CALL TO ACTION -->
+    <section class="ccd-call-to-action">
+
+        <span class="ccd-eyebrow">
+            EVERY COLLECTION STARTS SOMEWHERE
+        </span>
+
+        <h2>It's time to collect.</h2>
+
+        <p>
+            Common or legendary. One card or thousands.
+            Make your collection yours.
+        </p>
+
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <a asp-controller="Cards"
+               asp-action="MyCards"
+               class="ccd-button ccd-button-primary">
+                Open My Collection &rarr;
+            </a>
+        }
+        else
+        {
+            <a asp-area="Identity"
+               asp-page="/Account/Register"
+               class="ccd-button ccd-button-primary">
+                Create an Account &rarr;
+            </a>
+        }
+
+    </section>
+
 </div>
+

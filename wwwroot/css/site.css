@@ -732,3 +732,526 @@ html[data-accessibility-theme="high-contrast"] .card-image-option {
 .navbar-brand {
     color: var(--bs-body-color) !important;
 }
+
+
+/* hompage style*/
+
+
+/* ==========================================
+   CARDBOARD CRACK DEN - HOME PAGE
+   ========================================== */
+
+.ccd-home {
+    --ccd-purple: #9333ea;
+    --ccd-blue: #6366f1;
+    --ccd-gold: #fbbf24;
+    padding-bottom: 40px;
+}
+
+/* ==========================================
+   HERO SECTION
+   ========================================== */
+
+.ccd-hero {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 520px;
+    padding: 60px 50px;
+    gap: 30px;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: 24px;
+    background: linear-gradient( 135deg, #090514, #1e103d, #302060, #090514 );
+    background-size: 300% 300%;
+    color: #ffffff;
+    animation: ccd-background-animation 15s ease infinite;
+}
+
+.ccd-hero-content {
+    position: relative;
+    flex: 1;
+    z-index: 5;
+    animation: ccd-fade-in 0.8s ease both;
+}
+
+.ccd-eyebrow {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: var(--bs-body-color);
+    margin-bottom: 15px;
+}
+
+.ccd-hero .ccd-eyebrow,
+.ccd-call-to-action .ccd-eyebrow {
+    color: #d8b4fe;
+}
+
+.ccd-hero h1 {
+    font-size: clamp(2rem, 4vw, 3.5rem);
+    font-weight: 800;
+    line-height: 1.15;
+    margin-bottom: 25px;
+}
+
+.ccd-gradient-text {
+    display: block;
+    background: linear-gradient( 90deg, #fbbf24, #e879f9, #a78bfa );
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.ccd-hero-description {
+    max-width: 520px;
+    font-size: 1.1rem;
+    line-height: 1.8;
+    color: #ddd6fe;
+    margin-bottom: 30px;
+}
+
+/* ==========================================
+   BUTTONS
+   ========================================== */
+
+.ccd-hero-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.ccd-button {
+    display: inline-block;
+    padding: 13px 25px;
+    border-radius: 10px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+    .ccd-button:hover {
+        transform: translateY(-4px);
+    }
+
+    .ccd-button:focus-visible,
+    .ccd-feature a:focus-visible {
+        outline: 3px solid #a78bfa;
+        outline-offset: 4px;
+    }
+
+.ccd-button-primary {
+    background: linear-gradient( 135deg, #7e22ce, #4f46e5 );
+    color: #ffffff;
+    box-shadow: 0 5px 20px rgba(126, 34, 206, 0.4);
+}
+
+    .ccd-button-primary:hover {
+        color: #ffffff;
+        box-shadow: 0 8px 30px rgba(126, 34, 206, 0.7);
+    }
+
+.ccd-button-secondary {
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+}
+
+    .ccd-button-secondary:hover {
+        background: rgba(255, 255, 255, 0.15);
+        color: #ffffff;
+    }
+
+/* ==========================================
+   ANIMATED TRADING CARD GRAPHIC
+   ========================================== */
+
+.ccd-card-display {
+    position: relative;
+    flex: 1;
+    min-width: 340px;
+    min-height: 380px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.ccd-card {
+    position: absolute;
+    width: 175px;
+    height: 255px;
+    padding: 10px;
+    border: 5px solid #24212b;
+    border-radius: 9px;
+    color: #ffffff;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6);
+    animation: ccd-card-float 4s ease-in-out infinite;
+}
+
+.ccd-monster-card {
+    --card-x: 0px;
+    --card-rotation: 0deg;
+    background: linear-gradient(135deg, #9a5a23, #d6a65b);
+    z-index: 3;
+}
+
+.ccd-spell-card {
+    --card-x: -105px;
+    --card-rotation: -20deg;
+    background: linear-gradient(135deg, #065f46, #14b8a6);
+    z-index: 1;
+    animation-delay: -1s;
+}
+
+.ccd-trap-card {
+    --card-x: 105px;
+    --card-rotation: 20deg;
+    background: linear-gradient(135deg, #86198f, #ec4899);
+    z-index: 2;
+    animation-delay: -2s;
+}
+
+.ccd-card-name {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    margin-bottom: 7px;
+}
+
+.ccd-card-stars {
+    color: #ffe066;
+    text-align: right;
+    font-size: 13px;
+    margin-bottom: 4px;
+}
+
+.ccd-card-art {
+    height: 110px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 3px solid rgba(0, 0, 0, 0.5);
+    background: radial-gradient( circle, #6d28d9, #18102c, #030712 );
+    overflow: hidden;
+}
+
+    .ccd-card-art span {
+        font-size: 60px;
+        color: #ffffff;
+        text-shadow: 0 0 10px #ffffff, 0 0 25px #a855f7, 0 0 45px #a855f7;
+        animation: ccd-symbol-glow 3s ease-in-out infinite;
+    }
+
+.ccd-card-type {
+    color: #201b17;
+    font-size: 8px;
+    font-weight: 800;
+    margin: 8px 0;
+}
+
+.ccd-card-description {
+    height: 3px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.35);
+    margin-bottom: 5px;
+}
+
+    .ccd-card-description.short {
+        width: 65%;
+    }
+
+.ccd-card-stats {
+    font-size: 8px;
+    font-weight: 800;
+    color: #201b17;
+    text-align: right;
+    margin-top: 10px;
+}
+
+/* ==========================================
+   GRAPHIC GLOW AND ORBITS
+   ========================================== */
+
+.ccd-card-glow {
+    position: absolute;
+    width: 230px;
+    height: 230px;
+    border-radius: 50%;
+    background: #9333ea;
+    filter: blur(85px);
+    opacity: 0.5;
+    animation: ccd-glow 4s ease-in-out infinite;
+}
+
+.ccd-orbit {
+    position: absolute;
+    width: 330px;
+    height: 330px;
+    border-radius: 50%;
+    border: 1px solid rgba(192, 132, 252, 0.3);
+}
+
+.ccd-orbit-one {
+    transform: rotateX(60deg);
+}
+
+.ccd-orbit-two {
+    transform: rotateY(50deg) rotateZ(35deg);
+}
+
+/* ==========================================
+   FEATURES SECTION
+   ========================================== */
+
+.ccd-features {
+    padding: 65px 0;
+}
+
+.ccd-section-heading {
+    text-align: center;
+    margin-bottom: 35px;
+    color: var(--bs-body-color);
+}
+
+    .ccd-section-heading h2,
+    .ccd-call-to-action h2 {
+        font-size: clamp(1.8rem, 3vw, 2.5rem);
+        font-weight: 800;
+        margin-bottom: 15px;
+    }
+
+.ccd-feature-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.ccd-feature {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 25px;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 15px;
+    background-color: var(--bs-body-bg);
+    color: var(--bs-body-color);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+    .ccd-feature:hover {
+        transform: translateY(-8px);
+        border-color: #a855f7;
+        box-shadow: 0 10px 30px rgba(147, 51, 234, 0.15);
+    }
+
+.ccd-feature-icon {
+    font-size: 2rem;
+    padding: 10px;
+    margin-bottom: 20px;
+    background: rgba(147, 51, 234, 0.12);
+    border-radius: 12px;
+}
+
+.ccd-feature h3 {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-bottom: 12px;
+}
+
+.ccd-feature p {
+    font-size: 0.95rem;
+    line-height: 1.7;
+    margin-bottom: 20px;
+}
+
+.ccd-feature a {
+    color: var(--bs-body-color);
+    text-underline-offset: 4px;
+    font-weight: 600;
+    margin-top: auto;
+}
+
+    .ccd-feature a:hover {
+        text-decoration-thickness: 3px;
+    }
+
+/* ==========================================
+   CALL TO ACTION
+   ========================================== */
+
+.ccd-call-to-action {
+    text-align: center;
+    border-radius: 20px;
+    padding: 50px 25px;
+    background: linear-gradient( 135deg, #171029, #31205a );
+    color: #ffffff;
+}
+
+    .ccd-call-to-action p {
+        color: #ddd6fe;
+        margin-bottom: 25px;
+    }
+
+/* ==========================================
+   ANIMATIONS
+   ========================================== */
+
+@keyframes ccd-card-float {
+    0%, 100% {
+        transform: translate(var(--card-x), 0) rotate(var(--card-rotation));
+    }
+
+    50% {
+        transform: translate(var(--card-x), -20px) rotate(var(--card-rotation));
+    }
+}
+
+@keyframes ccd-background-animation {
+    0%, 100% {
+        background-position: 0% 50%;
+    }
+
+    50% {
+        background-position: 100% 50%;
+    }
+}
+
+@keyframes ccd-glow {
+    0%, 100% {
+        opacity: 0.3;
+        transform: scale(0.9);
+    }
+
+    50% {
+        opacity: 0.65;
+        transform: scale(1.2);
+    }
+}
+
+@keyframes ccd-symbol-glow {
+    0%, 100% {
+        opacity: 0.7;
+    }
+
+    50% {
+        opacity: 1;
+        transform: scale(1.1);
+    }
+}
+
+@keyframes ccd-fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ==========================================
+   RESPONSIVE DESIGN
+   ========================================== */
+
+@media (max-width: 992px) {
+    .ccd-hero {
+        flex-direction: column;
+        padding: 40px 25px;
+        text-align: center;
+    }
+
+    .ccd-hero-description {
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    .ccd-hero-buttons {
+        justify-content: center;
+    }
+
+    .ccd-card-display {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .ccd-feature-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 576px) {
+    .ccd-feature-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .ccd-card-display {
+        min-height: 290px;
+    }
+
+    .ccd-card {
+        width: 135px;
+        height: 215px;
+    }
+
+    .ccd-spell-card {
+        --card-x: -65px;
+    }
+
+    .ccd-trap-card {
+        --card-x: 65px;
+    }
+
+    .ccd-card-art {
+        height: 75px;
+    }
+
+        .ccd-card-art span {
+            font-size: 40px;
+        }
+
+    .ccd-orbit {
+        width: 220px;
+        height: 220px;
+    }
+
+    .ccd-eyebrow {
+        letter-spacing: 1px;
+    }
+}
+
+/* ==========================================
+   ACCESSIBILITY - REDUCED MOTION
+   ========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+    .ccd-home *,
+    .ccd-home *::before,
+    .ccd-home *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+
+    .ccd-card {
+        transform: translateX(var(--card-x)) rotate(var(--card-rotation));
+    }
+
+    .ccd-button:hover,
+    .ccd-feature:hover {
+        transform: none;
+    }
+}
+
+/* Pause decorative animations on interaction */
+
+.ccd-hero:hover,
+.ccd-hero:hover *,
+.ccd-hero:focus-within,
+.ccd-hero:focus-within * {
+    animation-play-state: paused;
+}
